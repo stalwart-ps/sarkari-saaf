@@ -1,0 +1,22 @@
+---
+import type { GetStaticPaths } from 'astro';
+import JobView from '../../../views/JobView.astro';
+import { getActiveJobs, type JobEntry } from '../../../lib/jobs';
+
+export const getStaticPaths: GetStaticPaths = async () => {
+  const jobs = await getActiveJobs();
+  return jobs.map((job) => ({
+    params: { id: job.id },
+    props: { job, allJobs: jobs },
+  }));
+};
+
+interface Props {
+  job: JobEntry;
+  allJobs: JobEntry[];
+}
+
+const { job, allJobs } = Astro.props;
+---
+
+<JobView job={job} allJobs={allJobs} locale="hi" />

@@ -1,0 +1,142 @@
+# Sarkari Saaf — Job Posting Template
+# Save in src/content/jobs/<id>.yaml (one file per recruitment cycle/year).
+
+id: __JOB_ID__                    # Must match filename without .yaml
+title: "Recruitment Title 2027"
+shortTitle: "Short Title 2027"
+cycle: "2027"                     # Recruitment year or cycle shown prominently
+organization: "Recruiting Organization"
+department: "SSC"                 # e.g. Defence, Railway, SSC, Banking, Police, Teaching, PSC, PSU
+category: [ssc]                   # e.g. defence, railway, ssc, banking, police, teaching, psc, state, psu, medical
+state: "All India"                # "All India" or specific state name
+qualification: ["Graduate"]       # e.g. 8th, 10th, 12th, ITI, Diploma, Graduate, Postgraduate
+vacancies: null                   # Integer count, or null if not announced yet
+
+# Optional post-wise vacancy breakdown:
+# vacancyBreakdown:
+#   - post: "Post Name"
+#     count: 100
+
+status: auto                      # auto | upcoming | open | closing-soon | closed | result-out
+summary: "One or two plain-language sentences describing what this recruitment is for."
+# summary_hi: "Optional Hindi summary override."
+
+importantDates:
+  - label: "Notification released"
+    type: notification
+    date: __TODAY_IST__
+  - label: "Online application starts"
+    type: application-start
+    date: null
+  - label: "Last date to apply"
+    type: application-end
+    date: null
+    # time: "17:00 IST"           # Optional closing time if before 23:59
+  - label: "Correction window"
+    type: correction
+    start: null
+    end: null
+  - label: "Admit card"
+    type: admit-card
+    date: null
+    note: "To be announced"
+  - label: "Exam date"
+    type: exam
+    date: null
+  - label: "Result"
+    type: result
+    date: null
+
+links:                            # Every URL must be on an allowed official domain
+  - label: "Official notification (PDF)"
+    stage: notification           # notification | apply | login | correction | admit-card | answer-key | result | syllabus | other
+    url: "https://ssc.gov.in/"
+    lastVerified: __TODAY_IST__
+    note: "Verify cycle year before downloading."
+  - label: "Apply online / new registration"
+    stage: apply
+    url: "https://ssc.gov.in/"
+    lastVerified: __TODAY_IST__
+
+fees:
+  - category: "General / OBC / EWS"
+    amount: 100
+  - category: "SC / ST / PwBD / Women"
+    amount: 0
+paymentModes: ["UPI", "Debit card", "Net banking"]
+
+eligibility:
+  ageMin: 18
+  ageMax: 27
+  ageAsOn: null                   # YYYY-MM-DD or null
+  # dobMin: null                  # Optional exact earliest DOB (YYYY-MM-DD)
+  # dobMax: null                  # Optional exact latest DOB (YYYY-MM-DD)
+  ageRelaxation:
+    - category: "OBC"
+      years: 3
+    - category: "SC / ST"
+      years: 5
+  education: "Describe required educational qualification."
+  nationality: "Indian citizen as per official notification."
+  # physicalStandards:
+  #   - item: "Height"
+  #     value: "As per notification"
+  # otherRequirements: []
+
+selectionProcess:
+  - "Computer-based examination"
+  - "Document verification"
+
+# Optional exam pattern:
+# examPattern:
+#   sections:
+#     - section: "General Awareness"
+#       questions: 25
+#       marks: 50
+#   duration: "60 minutes"
+#   negativeMarking: "0.50 marks per wrong answer"
+
+# Optional syllabus:
+# syllabus:
+#   - subject: "General Awareness"
+#     topics: ["Current affairs", "Indian polity"]
+# syllabusPdf: null
+
+documentsChecklist:
+  - "Recent passport photograph"
+  - "Scanned signature"
+  - "Educational certificates and marksheets"
+  - "Photo ID proof (Aadhaar / Voter ID / PAN)"
+
+uploadSpecs:
+  - item: "Photograph"
+    format: "JPG"
+    size: "20–50 KB"
+    dimensions: "3.5 cm x 4.5 cm"
+  - item: "Signature"
+    format: "JPG"
+    size: "10–20 KB"
+
+commonMistakes:
+  - "Double-check the recruitment year/cycle before clicking Apply."
+# commonMistakes_hi:
+#   - "आवेदन करने से पहले भर्ती वर्ष की जांच अवश्य करें।"
+
+# helpline:
+#   phone: ""
+#   email: ""
+
+# faqs:
+#   - q: "Question?"
+#     a: "Answer."
+
+# relatedCycles: []
+
+updates:
+  - date: __TODAY_IST__
+    text: "Initial entry created."
+
+sources:
+  - "https://ssc.gov.in/"
+sample: false                     # Set true only for placeholder seed files
+lastReviewed: __TODAY_IST__

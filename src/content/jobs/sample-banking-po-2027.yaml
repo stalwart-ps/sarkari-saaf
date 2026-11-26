@@ -1,0 +1,54 @@
+id: sample-banking-po-2027
+title: "Sample Public Sector Bank PO Recruitment 2027"
+shortTitle: "Sample Bank PO 2027"
+cycle: "2027"
+organization: "Sample Banking Recruitment Institute"
+department: "Banking"
+category: [banking]
+state: "All India"
+qualification: ["Graduate"]
+vacancies: 250
+status: open
+summary: "Sample placeholder posting for graduate-level public sector banking officer recruitment."
+
+importantDates:
+  - label: "Notification released"
+    type: notification
+    date: 2026-11-12
+  - label: "Online application starts"
+    type: application-start
+    date: 2026-11-15
+  - label: "Last date to apply"
+    type: application-end
+    date: 2026-12-10
+  - label: "Prelims exam"
+    type: exam
+    date: 2027-01-24
+
+links:
+  - label: "Official notification (PDF)"
+    stage: notification
+    url: "https://example.gov.in/sample-bank/2027/notification.pdf"
+    lastVerified: 2026-11-22
+  - label: "Apply online"
+    stage: apply
+    url: "https://example.gov.in/sample-bank/2027/apply"
+    lastVerified: 2026-11-22
+
+fees:
+  - category: "General / OBC / EWS"
+    amount: 850
+  - category: "SC / ST / PwBD"
+    amount: 175
+paymentModes: ["UPI", "Debit card", "Credit card", "Net banking"]
+
+eligibility:
+  ageMin: 20
+  ageMax: 30
+  ageAsOn: 2026-11-01
+  education: "Sample requirement: Bachelor's degree in any discipline."
+
+sources:
+  - "https://example.gov.in/sample-bank/2027/"
+sample: true
+lastReviewed: 2026-11-22

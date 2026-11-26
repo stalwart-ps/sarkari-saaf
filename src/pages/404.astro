@@ -1,0 +1,45 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { getTranslations } from '../i18n';
+
+const t = getTranslations('en');
+const nf = t.pages.notFound;
+---
+
+<BaseLayout title={nf.title} description={nf.body} locale="en" noindex={true}>
+  <section class="container not-found-wrap">
+    <div class="card not-found-card">
+      <h1>{nf.heading}</h1>
+      <p>{nf.body}</p>
+      <div class="nf-actions">
+        <a href="/" class="btn btn-primary">{nf.backHome}</a>
+        <a href="/search" class="btn btn-accent">{nf.goSearch}</a>
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .not-found-wrap {
+    padding-block: var(--space-7);
+  }
+
+  .not-found-card {
+    max-width: 44rem;
+    border-left: 8px solid var(--color-status-closed);
+    display: grid;
+    gap: var(--space-3);
+  }
+
+  .not-found-card h1,
+  .not-found-card p {
+    margin-bottom: 0;
+  }
+
+  .nf-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    margin-top: var(--space-2);
+  }
+</style>

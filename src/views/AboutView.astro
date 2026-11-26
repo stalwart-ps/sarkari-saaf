@@ -1,0 +1,78 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { getTranslations, localePath, type Locale } from '../i18n';
+
+interface Props {
+  locale?: Locale;
+}
+
+const { locale = 'en' } = Astro.props;
+const t = getTranslations(locale);
+const about = t.pages.about;
+---
+
+<BaseLayout title={about.title} description={about.description} locale={locale}>
+  <div class="container about-page">
+    <section class="card about-card">
+      <h1>{about.heading}</h1>
+      <p class="about-intro">{about.intro}</p>
+    </section>
+
+    <section class="card about-card">
+      <h2>{about.whatWeDoTitle}</h2>
+      <ul class="about-list">
+        {about.whatWeDoItems.map((item) => <li>{item}</li>)}
+      </ul>
+    </section>
+
+    <section class="card about-card">
+      <h2>{about.verificationTitle}</h2>
+      <p>{about.verificationBody}</p>
+
+      <h2>{about.domainsTitle}</h2>
+      <p>{about.domainsBody}</p>
+
+      <div class="about-actions">
+        <a href={localePath('/', locale)} class="btn btn-primary">{t.browsing.allDepartmentsLink}</a>
+        <a href={localePath('/search', locale)} class="btn">{t.nav.search}</a>
+      </div>
+    </section>
+  </div>
+</BaseLayout>
+
+<style>
+  .about-page {
+    padding-block: var(--space-5);
+    display: grid;
+    gap: var(--space-5);
+  }
+
+  .about-card {
+    display: grid;
+    gap: var(--space-3);
+  }
+
+  .about-card h1,
+  .about-card h2 {
+    margin-bottom: 0;
+  }
+
+  .about-intro {
+    font-size: var(--text-lg);
+    margin-bottom: 0;
+  }
+
+  .about-list {
+    margin: 0;
+    padding-left: 1.25rem;
+    display: grid;
+    gap: var(--space-2);
+  }
+
+  .about-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    margin-top: var(--space-2);
+  }
+</style>

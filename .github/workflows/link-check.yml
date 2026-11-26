@@ -1,0 +1,112 @@
+name: Daily Official Link Check
+
+on:
+  schedule:
+    # Daily at 01:15 UTC (06:45 IST)
+    - cron: '15 1 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  link-check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Validate job schemas & allowlist
+        run: npm run validate
+
+      - name: Run official link checker
+        id: check
+        continue-on-error: true
+        run: npm run check-links
+
+      - name: Upload link check reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: link-check-reports
+          path: |
+            reports/link-check.md
+            reports/link-check.json
+          retention-days: 14
+
+      - name: Open or update broken-links issue
+        if: always()
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('node:fs');
+            const marker = '<!-- sarkari-saaf-link-check -->';
+            const issueTitle = 'Broken or off-allowlist official links detected';
+
+            if (!fs.existsSync('reports/link-check.json')) {
+              core.info('No link-check.json report found; skipping issue sync.');
+              return;
+            }
+
+            const report = JSON.parse(fs.readFileSync('reports/link-check.json', 'utf8'));
+            const openIssues = await github.rest.issues.listForRepo({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              state: 'open',
+              per_page: 50,
+            });
+            const existing = openIssues.data.find(
+              (issue) => (issue.body && issue.body.includes(marker)) || issue.title === issueTitle,
+            );
+
+            if (report.hasFatalErrors) {
+              const md = fs.existsSync('reports/link-check.md')
+                ? fs.readFileSync('reports/link-check.md', 'utf8')
+                : 'Fatal link errors detected. See workflow artifact.';
+              const runUrl = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
+              const body = `${marker}\n\nAutomated check found **${report.totals.fatalCount}** fatal link issue(s) (HTTP 404/410 or off-allowlist redirect).\n\nWorkflow run: ${runUrl}\n\n---\n\n${md.slice(0, 60000)}`;
+
+              if (existing) {
+                await github.rest.issues.update({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  issue_number: existing.number,
+                  title: issueTitle,
+                  body,
+                });
+              } else {
+                await github.rest.issues.create({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  title: issueTitle,
+                  body,
+                });
+              }
+            } else if (existing) {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: existing.number,
+                body: `All fatal link errors resolved in run ${context.runId} (${report.generatedDateIst} IST). Closing automatically.`,
+              });
+              await github.rest.issues.update({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: existing.number,
+                state: 'closed',
+              });
+            }
+
+      - name: Fail if fatal broken links were found
+        if: steps.check.outcome == 'failure'
+        run: exit 1

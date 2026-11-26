@@ -1,0 +1,58 @@
+---
+import { getTranslations, type Locale } from '../i18n';
+
+interface Props {
+  cycle: string;
+  locale?: Locale;
+  size?: 'md' | 'lg';
+}
+
+const { cycle, locale = 'en', size = 'md' } = Astro.props;
+const t = getTranslations(locale);
+---
+
+<span
+  class:list={['cycle-badge', `cycle-${size}`]}
+  aria-label={`${t.labels.cycle} ${cycle}`}
+>
+  <span class="cycle-label">{t.labels.cycle}</span>
+  <span class="cycle-year">{cycle}</span>
+</span>
+
+<style>
+  .cycle-badge {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.35rem;
+    background-color: var(--color-accent);
+    color: var(--color-on-accent);
+    border: var(--border-ink);
+    border-radius: var(--radius-sm);
+    font-family: var(--font-heading);
+    line-height: 1;
+    white-space: nowrap;
+  }
+
+  .cycle-md {
+    padding: 0.25rem 0.55rem;
+  }
+
+  .cycle-lg {
+    padding: 0.4rem 0.75rem;
+    box-shadow: var(--shadow-hard-sm);
+  }
+
+  .cycle-label {
+    font-size: var(--text-xs);
+    font-weight: 700;
+  }
+
+  .cycle-year {
+    font-weight: 800;
+    font-size: 1.05rem;
+  }
+
+  .cycle-lg .cycle-year {
+    font-size: 1.35rem;
+  }
+</style>

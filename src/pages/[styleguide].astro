@@ -1,0 +1,315 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import StatusBadge from '../components/StatusBadge.astro';
+import CycleBadge from '../components/CycleBadge.astro';
+import Disclaimer from '../components/Disclaimer.astro';
+import { formatIndianDate } from '../lib/dates';
+
+export function getStaticPaths() {
+  if (!import.meta.env.DEV) {
+    return [];
+  }
+  return [{ params: { styleguide: 'styleguide' } }];
+}
+
+const swatches = [
+  { name: 'Background', token: '--color-bg', hex: '#FAF7F0', darkText: true },
+  { name: 'Surface', token: '--color-surface', hex: '#FFFFFF', darkText: true },
+  { name: 'Muted surface', token: '--color-surface-muted', hex: '#EFEAE0', darkText: true },
+  { name: 'Ink / borders', token: '--color-ink', hex: '#111111', darkText: false },
+  { name: 'Primary', token: '--color-primary', hex: '#1D3FD8', darkText: false },
+  { name: 'Accent', token: '--color-accent', hex: '#FFC700', darkText: true },
+  { name: 'Open / success', token: '--color-status-open', hex: '#0F9D58', darkText: true },
+  { name: 'Closing soon', token: '--color-status-closing', hex: '#F26B1D', darkText: true },
+  { name: 'Closed / danger', token: '--color-status-closed', hex: '#D62828', darkText: false },
+];
+---
+
+<BaseLayout
+  title="Styleguide (Dev Only)"
+  description="Flat, high-contrast design system tokens, typography, badges, buttons, and cards."
+>
+  <div class="container styleguide">
+    <header class="sg-header">
+      <h1>Sarkari Saaf Design System</h1>
+      <p>
+        Dev-only reference page demonstrating color tokens, typography, WCAG AA contrast pairings,
+        buttons, badges, form controls, and hard-shadow cards.
+      </p>
+    </header>
+
+    <section class="sg-block" aria-labelledby="sg-colors">
+      <h2 id="sg-colors">Color Palette</h2>
+      <div class="swatch-grid">
+        {swatches.map((s) => (
+          <div class="swatch card">
+            <div
+              class="swatch-chip"
+              style={`background-color: var(${s.token}); color: ${s.darkText ? '#111111' : '#FFFFFF'};`}
+            >
+              <span>{s.hex}</span>
+            </div>
+            <div class="swatch-meta">
+              <strong>{s.name}</strong>
+              <code>{s.token}</code>
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
+
+    <section class="sg-block" aria-labelledby="sg-type">
+      <h2 id="sg-type">Typography</h2>
+      <div class="card type-stack">
+        <h1>Heading 1 — Archivo 800</h1>
+        <h2>Heading 2 — Clear Recruitment Cycles</h2>
+        <h3>Heading 3 — Official Links by Stage</h3>
+        <p>
+          Body text (17px mobile / 18px desktop, Noto Sans): Official recruitment portals often mix
+          up cycles. Every link here is labeled by stage and cycle year so applicants know which
+          portal to open.
+        </p>
+        <p lang="hi">
+          हिन्दी पाठ (Noto Sans Devanagari): सभी आधिकारिक लिंक केवल सत्यापित सरकारी पोर्टल से जुड़े हैं।
+        </p>
+        <p class="mono-sample">
+          <code>example.gov.in/recruitment/2027/notification.pdf</code>
+        </p>
+      </div>
+    </section>
+
+    <section class="sg-block" aria-labelledby="sg-buttons">
+      <h2 id="sg-buttons">Buttons &amp; Controls</h2>
+      <div class="card control-stack">
+        <div class="button-row">
+          <button type="button" class="btn btn-primary">Apply on official site</button>
+          <button type="button" class="btn btn-accent">Copy official link</button>
+          <button type="button" class="btn">Secondary action</button>
+        </div>
+        <div class="input-row">
+          <label class="field">
+            <span class="field-label">Search postings</span>
+            <input type="search" class="input" placeholder="e.g. Railway Technician 2027" />
+          </label>
+          <label class="field">
+            <span class="field-label">Department</span>
+            <select class="select">
+              <option>All departments</option>
+              <option>Defence</option>
+              <option>Railway</option>
+              <option>SSC</option>
+            </select>
+          </label>
+        </div>
+      </div>
+    </section>
+
+    <section class="sg-block" aria-labelledby="sg-badges">
+      <h2 id="sg-badges">Badges &amp; Chips</h2>
+      <div class="card badge-stack">
+        <div class="badge-row">
+          <StatusBadge status="open" />
+          <StatusBadge status="closing-soon" />
+          <StatusBadge status="upcoming" />
+          <StatusBadge status="closed" />
+          <StatusBadge status="result-out" />
+        </div>
+        <div class="badge-row">
+          <CycleBadge cycle="2027" />
+          <CycleBadge cycle="2027" size="lg" />
+          <span class="chip">10th</span>
+          <span class="chip">12th</span>
+          <span class="chip">All India</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="sg-block" aria-labelledby="sg-cards">
+      <h2 id="sg-cards">Cards &amp; Job Card Preview</h2>
+      <div class="card-grid">
+        <article class="card-interactive job-preview">
+          <div class="job-preview-top">
+            <CycleBadge cycle="2027" />
+            <StatusBadge status="open" />
+          </div>
+          <h3>Sample Army Agniveer 2027</h3>
+          <p class="job-org">Indian Army (Sample Placeholder)</p>
+          <dl class="job-meta">
+            <div>
+              <dt>Last date</dt>
+              <dd><time datetime="2027-03-15">{formatIndianDate('2027-03-15')}</time></dd>
+            </div>
+            <div>
+              <dt>Vacancies</dt>
+              <dd>250 (sample)</dd>
+            </div>
+          </dl>
+          <div class="badge-row">
+            <span class="chip">10th</span>
+            <span class="chip">12th</span>
+            <span class="chip">Defence</span>
+          </div>
+        </article>
+
+        <div class="card-muted">
+          <h3>Muted Surface Card</h3>
+          <p>
+            Used for supporting notes, checklists, or secondary facts while keeping clear borders and
+            high contrast.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section class="sg-block" aria-labelledby="sg-disclaimer">
+      <h2 id="sg-disclaimer">Persistent Disclaimer Preview</h2>
+      <div class="card" style="padding: 0; overflow: hidden;">
+        <Disclaimer />
+      </div>
+    </section>
+  </div>
+</BaseLayout>
+
+<style>
+  .styleguide {
+    padding-block: var(--space-6);
+    display: grid;
+    gap: var(--space-6);
+  }
+
+  .sg-header p {
+    color: var(--color-ink-muted);
+  }
+
+  .swatch-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+    gap: var(--space-4);
+  }
+
+  .swatch {
+    padding: 0;
+    overflow: hidden;
+  }
+
+  .swatch-chip {
+    height: 4.5rem;
+    padding: var(--space-3);
+    display: flex;
+    align-items: flex-end;
+    font-family: var(--font-mono);
+    font-size: var(--text-sm);
+    font-weight: 700;
+    border-bottom: var(--border-ink);
+  }
+
+  .swatch-meta {
+    padding: var(--space-3);
+    display: grid;
+    gap: 0.15rem;
+    font-size: var(--text-sm);
+  }
+
+  .swatch-meta code {
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    color: var(--color-ink-muted);
+  }
+
+  .type-stack > *:last-child {
+    margin-bottom: 0;
+  }
+
+  .mono-sample code {
+    font-family: var(--font-mono);
+    font-size: var(--text-sm);
+    background-color: var(--color-surface-muted);
+    padding: 0.2rem 0.45rem;
+    border: 1px solid var(--color-ink);
+  }
+
+  .control-stack,
+  .badge-stack {
+    display: grid;
+    gap: var(--space-4);
+  }
+
+  .button-row,
+  .badge-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+  }
+
+  .input-row {
+    display: grid;
+    gap: var(--space-4);
+  }
+
+  @media (min-width: 48rem) {
+    .input-row {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+
+  .field {
+    display: grid;
+    gap: var(--space-1);
+  }
+
+  .field-label {
+    font-family: var(--font-heading);
+    font-size: var(--text-sm);
+    font-weight: 700;
+  }
+
+  .card-grid {
+    display: grid;
+    gap: var(--space-5);
+  }
+
+  @media (min-width: 48rem) {
+    .card-grid {
+      grid-template-columns: 1fr 1fr;
+      align-items: start;
+    }
+  }
+
+  .job-preview-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    margin-bottom: var(--space-3);
+  }
+
+  .job-org {
+    color: var(--color-ink-muted);
+    font-weight: 500;
+    margin-bottom: var(--space-3);
+  }
+
+  .job-meta {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-3);
+    margin: 0 0 var(--space-4) 0;
+    padding: var(--space-3);
+    background-color: var(--color-surface-muted);
+    border: var(--border-ink);
+    border-radius: var(--radius-sm);
+  }
+
+  .job-meta dt {
+    font-size: var(--text-xs);
+    color: var(--color-ink-muted);
+    font-weight: 700;
+  }
+
+  .job-meta dd {
+    margin: 0;
+    font-weight: 700;
+  }
+</style>

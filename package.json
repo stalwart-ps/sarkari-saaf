@@ -1,0 +1,25 @@
+{
+  "name": "sarkari-saaf",
+  "type": "module",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "astro dev",
+    "validate": "node scripts/validate.ts",
+    "prebuild": "npm run validate",
+    "build": "astro build && pagefind --site dist",
+    "preview": "astro preview",
+    "astro": "astro",
+    "test": "vitest run",
+    "new-job": "node scripts/new-job.ts",
+    "check-links": "node scripts/check-links.ts"
+  },
+  "dependencies": {
+    "astro": "7.4.1"
+  },
+  "devDependencies": {
+    "pagefind": "^1.6.0",
+    "typescript": "latest",
+    "vitest": "^5.1.2"
+  }
+}

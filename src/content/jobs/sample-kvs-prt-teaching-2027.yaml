@@ -1,0 +1,53 @@
+id: sample-kvs-prt-teaching-2027
+title: "Sample Central School Primary Teacher 2027"
+shortTitle: "Sample KVS PRT 2027"
+cycle: "2027"
+organization: "Sample Kendriya Vidyalaya Portal"
+department: "Teaching"
+category: [teaching]
+state: "All India"
+qualification: ["12th", "Diploma", "Graduate"]
+vacancies: 150
+status: open
+summary: "Sample placeholder posting for central government school primary teacher recruitment."
+
+importantDates:
+  - label: "Notification released"
+    type: notification
+    date: 2026-11-01
+  - label: "Online application starts"
+    type: application-start
+    date: 2026-11-05
+  - label: "Last date to apply"
+    type: application-end
+    date: 2026-12-15
+  - label: "Exam date"
+    type: exam
+    date: null
+
+links:
+  - label: "Official notification (PDF)"
+    stage: notification
+    url: "https://example.gov.in/sample-kvs/2027/notification.pdf"
+    lastVerified: 2026-11-23
+  - label: "Apply online"
+    stage: apply
+    url: "https://example.gov.in/sample-kvs/2027/apply"
+    lastVerified: 2026-11-23
+
+fees:
+  - category: "General / OBC / EWS"
+    amount: 1500
+  - category: "SC / ST / PwBD"
+    amount: 0
+
+eligibility:
+  ageMin: 18
+  ageMax: 30
+  ageAsOn: 2026-12-15
+  education: "Sample requirement: Senior Secondary with Diploma in Elementary Education and CTET."
+
+sources:
+  - "https://example.gov.in/sample-kvs/2027/"
+sample: true
+lastReviewed: 2026-11-23

@@ -1,0 +1,103 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import JobCard from '../components/JobCard.astro';
+import { getTranslations, localePath, type Locale } from '../i18n';
+import { getTodayIST } from '../lib/dates';
+import { enrichJobs, getActiveJobs, getClosingSoonJobs } from '../lib/jobs';
+
+interface Props {
+  locale?: Locale;
+}
+
+const { locale = 'en' } = Astro.props;
+const t = getTranslations(locale);
+const b = t.browsing;
+
+const jobs = await getActiveJobs();
+const todayIst = getTodayIST();
+const enriched = enrichJobs(jobs, todayIst);
+const closingSoon = getClosingSoonJobs(enriched);
+---
+
+<BaseLayout title={b.closingSoonTitle} description={b.closingSoonSub} locale={locale}>
+  <div class="container closing-page">
+    <header class="card closing-header">
+      <div class="closing-header-top">
+        <h1>{b.closingSoonTitle}</h1>
+        <span class="chip">
+          {closingSoon.length === 1
+            ? b.postingsCountSingle
+            : b.postingsCountPlural.replace('{count}', String(closingSoon.length))}
+        </span>
+      </div>
+      <p class="closing-sub">{b.closingSoonSub}</p>
+      <a href={localePath('/', locale)} class="back-link">{b.allDepartmentsLink}</a>
+    </header>
+
+    {closingSoon.length > 0 ? (
+      <div class="jobs-grid">
+        {closingSoon.map((item) => <JobCard item={item} locale={locale} />)}
+      </div>
+    ) : (
+      <section class="card empty-box">
+        <p>{b.closingSoonEmpty}</p>
+        <a href={localePath('/', locale)} class="btn btn-primary">{b.allDepartmentsLink}</a>
+      </section>
+    )}
+  </div>
+</BaseLayout>
+
+<style>
+  .closing-page {
+    padding-block: var(--space-5);
+    display: grid;
+    gap: var(--space-5);
+  }
+
+  .closing-header {
+    display: grid;
+    gap: var(--space-2);
+    border-left: 8px solid var(--color-status-closing);
+  }
+
+  .closing-header-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+  }
+
+  .closing-header h1 {
+    margin: 0;
+  }
+
+  .closing-sub {
+    margin: 0;
+    color: var(--color-ink-muted);
+  }
+
+  .back-link {
+    font-family: var(--font-heading);
+    font-weight: 800;
+    font-size: var(--text-sm);
+  }
+
+  .jobs-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(19rem, 1fr));
+    gap: var(--space-4);
+  }
+
+  .empty-box {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+  }
+
+  .empty-box p {
+    margin: 0;
+    font-weight: 600;
+  }
+</style>

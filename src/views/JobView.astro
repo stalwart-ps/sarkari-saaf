@@ -1,0 +1,761 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import CycleBadge from '../components/CycleBadge.astro';
+import StatusBadge from '../components/StatusBadge.astro';
+import ShareBar from '../components/ShareBar.astro';
+import YearBanner from '../components/YearBanner.astro';
+import QuickActions from '../components/QuickActions.astro';
+import KeyFacts from '../components/KeyFacts.astro';
+import Timeline from '../components/Timeline.astro';
+import LinkGroup from '../components/LinkGroup.astro';
+import EligibilitySection from '../components/EligibilitySection.astro';
+import EligibilityChecker from '../components/EligibilityChecker.astro';
+import FeesSection from '../components/FeesSection.astro';
+import SyllabusSection from '../components/SyllabusSection.astro';
+import Checklist from '../components/Checklist.astro';
+import { getTranslations, localePath, type Locale } from '../i18n';
+import { formatIndianDate, getTodayIST } from '../lib/dates';
+import { getRelatedCycleJobs, type JobEntry } from '../lib/jobs';
+import { buildJobPostingJsonLd } from '../lib/seo';
+import { computeJobStatus, extractHostname, getDeadlineSummary, getQuickActionLinks } from '../lib/status';
+
+interface Props {
+  job: JobEntry;
+  allJobs: JobEntry[];
+  locale?: Locale;
+}
+
+const { job, allJobs, locale = 'en' } = Astro.props;
+const data = job.data;
+const t = getTranslations(locale);
+const jp = t.jobPage;
+
+const todayIst = getTodayIST();
+const computedStatus = computeJobStatus(data, todayIst);
+const deadline = getDeadlineSummary(data, todayIst);
+const quickActions = getQuickActionLinks(data, todayIst);
+const relatedJobs = getRelatedCycleJobs(job.id, data.relatedCycles, allJobs);
+
+const localizedPath = localePath(`/jobs/${job.id}`, locale);
+const pageUrl = Astro.site
+  ? new URL(localizedPath, Astro.site).toString()
+  : localizedPath;
+
+const summaryText = locale === 'hi' ? (data.summary_hi ?? data.summary) : data.summary;
+const mistakesList =
+  locale === 'hi' ? (data.commonMistakes_hi ?? data.commonMistakes) : data.commonMistakes;
+
+const jsonLd = buildJobPostingJsonLd(data, pageUrl);
+
+const hasEligibility = Boolean(data.eligibility);
+const hasChecker = Boolean(
+  data.eligibility &&
+    (data.eligibility.dobMin ||
+      data.eligibility.dobMax ||
+      (data.eligibility.ageAsOn &&
+        (data.eligibility.ageMin != null || data.eligibility.ageMax != null)) ||
+      data.eligibility.postOverrides?.some(
+        (po) =>
+          po.dobMin ||
+          po.dobMax ||
+          (data.eligibility?.ageAsOn && (po.ageMin != null || po.ageMax != null)),
+      )),
+);
+const hasFees = Boolean(
+  (data.fees && data.fees.length > 0) || (data.paymentModes && data.paymentModes.length > 0),
+);
+const hasSelection = Boolean(data.selectionProcess && data.selectionProcess.length > 0);
+const hasPattern = Boolean(data.examPattern);
+const hasSyllabus = Boolean((data.syllabus && data.syllabus.length > 0) || data.syllabusPdf);
+const hasChecklist = Boolean(
+  (data.documentsChecklist && data.documentsChecklist.length > 0) ||
+    (data.uploadSpecs && data.uploadSpecs.length > 0),
+);
+const hasMistakes = Boolean(mistakesList && mistakesList.length > 0);
+const hasFaqs = Boolean(data.faqs && data.faqs.length > 0);
+const hasHelpline = Boolean(
+  data.helpline && (data.helpline.phone || data.helpline.email || data.helpline.hours),
+);
+const sortedUpdates = [...(data.updates ?? [])].sort((a, b) => b.date.localeCompare(a.date));
+const hasUpdates = sortedUpdates.length > 0;
+
+interface TocItem {
+  id: string;
+  label: string;
+}
+
+const tocItems: TocItem[] = [
+  ...(quickActions.length > 0 ? [{ id: 'quick-actions', label: jp.quickActionsTitle }] : []),
+  { id: 'key-facts', label: jp.keyFactsTitle },
+  { id: 'important-dates', label: jp.datesTitle },
+  { id: 'official-links', label: jp.officialLinksTitle },
+  ...(hasEligibility ? [{ id: 'eligibility', label: jp.eligibilityTitle }] : []),
+  ...(hasChecker ? [{ id: 'eligibility-checker', label: jp.checkerTitle }] : []),
+  ...(hasFees ? [{ id: 'application-fee', label: jp.feesTitle }] : []),
+  ...(hasSelection ? [{ id: 'selection-process', label: jp.selectionTitle }] : []),
+  ...(hasPattern ? [{ id: 'exam-pattern', label: jp.examPatternTitle }] : []),
+  ...(hasSyllabus ? [{ id: 'syllabus', label: jp.syllabusTitle }] : []),
+  ...(hasChecklist ? [{ id: 'checklist', label: jp.checklistTitle }] : []),
+  ...(hasMistakes ? [{ id: 'common-mistakes', label: jp.commonMistakesTitle }] : []),
+  ...(hasFaqs ? [{ id: 'faqs', label: jp.faqsTitle }] : []),
+  ...(hasHelpline ? [{ id: 'helpline', label: jp.helplineTitle }] : []),
+  ...(hasUpdates ? [{ id: 'updates', label: jp.updatesTitle }] : []),
+  { id: 'sources', label: jp.sourcesTitle },
+];
+
+const reportSubject = encodeURIComponent(`Broken or wrong link report: ${job.id}`);
+const reportBody = encodeURIComponent(
+  `Posting ID: ${job.id}\nPage URL: ${pageUrl}\n\nWhat needs correction:\n`,
+);
+const reportHref = `mailto:?subject=${reportSubject}&body=${reportBody}`;
+---
+
+<BaseLayout title={data.title} description={summaryText} locale={locale} ogType="article">
+  <script type="application/ld+json" slot="head" set:html={JSON.stringify(jsonLd)} />
+
+  <article class="container job-page" data-pagefind-body>
+    <header class="job-header card">
+      <div class="job-badges">
+        <CycleBadge cycle={data.cycle} size="lg" locale={locale} />
+        <StatusBadge status={computedStatus} locale={locale} />
+        {data.sample && <span class="chip">SAMPLE</span>}
+      </div>
+
+      <h1 data-pagefind-meta="title">{data.title}</h1>
+
+      <div class="job-meta-row">
+        <span><strong>{t.labels.organization}:</strong> {data.organization}</span>
+        <span>
+          <strong>{t.labels.lastReviewed}:</strong>{' '}
+          <time datetime={data.lastReviewed}>{formatIndianDate(data.lastReviewed)}</time>
+        </span>
+      </div>
+
+      <p class="job-summary">{summaryText}</p>
+
+      <div data-pagefind-ignore>
+        <ShareBar
+          title={`${data.shortTitle} (${data.cycle})`}
+          lastDate={deadline.applicationEnd}
+          pageUrl={pageUrl}
+          locale={locale}
+        />
+      </div>
+    </header>
+
+    {relatedJobs.length > 0 && (
+      <div class="banner-wrap" data-pagefind-ignore>
+        <YearBanner
+          currentCycle={data.cycle}
+          relatedJobs={relatedJobs}
+          todayIst={todayIst}
+          locale={locale}
+        />
+      </div>
+    )}
+
+    <nav class="mobile-jump" aria-label={jp.jumpToSection} data-pagefind-ignore>
+      <span class="mobile-jump-label">{jp.onThisPage}</span>
+      <ul class="jump-chips">
+        {tocItems.map((item) => (
+          <li>
+            <a href={`#${item.id}`} class="jump-chip">{item.label}</a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+
+    <div class="job-layout">
+      <aside class="toc-rail" aria-label={jp.onThisPage} data-pagefind-ignore>
+        <nav class="toc-card card">
+          <h2 class="toc-title">{jp.onThisPage}</h2>
+          <ol class="toc-list">
+            {tocItems.map((item) => (
+              <li>
+                <a href={`#${item.id}`} class="toc-link">{item.label}</a>
+              </li>
+            ))}
+          </ol>
+        </nav>
+      </aside>
+
+      <div class="job-sections">
+        <QuickActions actions={quickActions} locale={locale} />
+        <KeyFacts job={data} locale={locale} />
+        <Timeline jobId={job.id} dates={data.importantDates} todayIst={todayIst} locale={locale} />
+        <LinkGroup links={data.links} todayIst={todayIst} locale={locale} />
+        {data.eligibility && <EligibilitySection eligibility={data.eligibility} locale={locale} />}
+        {data.eligibility && (
+          <div data-pagefind-ignore>
+            <EligibilityChecker
+              eligibility={data.eligibility}
+              qualifications={data.qualification}
+              locale={locale}
+            />
+          </div>
+        )}
+        <FeesSection fees={data.fees} paymentModes={data.paymentModes} locale={locale} />
+
+        {hasSelection && data.selectionProcess && (
+          <section id="selection-process" class="job-section card" aria-labelledby="heading-selection">
+            <h2 id="heading-selection">{jp.selectionTitle}</h2>
+            <ol class="selection-steps">
+              {data.selectionProcess.map((step, idx) => (
+                <li class="selection-step">
+                  <span class="step-num" aria-hidden="true">{idx + 1}</span>
+                  <span class="step-text">{step}</span>
+                </li>
+              ))}
+            </ol>
+          </section>
+        )}
+
+        {hasPattern && data.examPattern && (
+          <section id="exam-pattern" class="job-section card" aria-labelledby="heading-pattern">
+            <h2 id="heading-pattern">{jp.examPatternTitle}</h2>
+
+            <dl class="pattern-facts">
+              {data.examPattern.mode && (
+                <div class="pattern-chip">
+                  <dt>{jp.patternMode}</dt>
+                  <dd>{data.examPattern.mode}</dd>
+                </div>
+              )}
+              {data.examPattern.duration && (
+                <div class="pattern-chip">
+                  <dt>{jp.patternDuration}</dt>
+                  <dd>{data.examPattern.duration}</dd>
+                </div>
+              )}
+              {data.examPattern.totalQuestions != null && (
+                <div class="pattern-chip">
+                  <dt>{jp.patternTotalQuestions}</dt>
+                  <dd>{data.examPattern.totalQuestions}</dd>
+                </div>
+              )}
+              {data.examPattern.totalMarks != null && (
+                <div class="pattern-chip">
+                  <dt>{jp.patternTotalMarks}</dt>
+                  <dd>{data.examPattern.totalMarks}</dd>
+                </div>
+              )}
+              {data.examPattern.negativeMarking && (
+                <div class="pattern-chip">
+                  <dt>{jp.patternNegativeMarking}</dt>
+                  <dd>{data.examPattern.negativeMarking}</dd>
+                </div>
+              )}
+            </dl>
+
+            {data.examPattern.sections && data.examPattern.sections.length > 0 && (
+              <div class="table-scroll">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">{jp.patternSection}</th>
+                      <th scope="col">{jp.patternQuestions}</th>
+                      <th scope="col">{jp.patternMarks}</th>
+                      {data.examPattern.sections.some((s) => Boolean(s.duration)) && (
+                        <th scope="col">{jp.patternDuration}</th>
+                      )}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {data.examPattern.sections.map((sec) => (
+                      <tr>
+                        <td><strong>{sec.section}</strong></td>
+                        <td>{sec.questions ?? '—'}</td>
+                        <td>{sec.marks ?? '—'}</td>
+                        {data.examPattern?.sections?.some((s) => Boolean(s.duration)) && (
+                          <td>{sec.duration ?? '—'}</td>
+                        )}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+        )}
+
+        <SyllabusSection
+          syllabus={data.syllabus}
+          syllabusPdf={data.syllabusPdf}
+          locale={locale}
+        />
+
+        <Checklist
+          jobId={job.id}
+          documents={data.documentsChecklist}
+          uploadSpecs={data.uploadSpecs}
+          locale={locale}
+        />
+
+        {hasMistakes && mistakesList && (
+          <section id="common-mistakes" class="job-section mistakes-box" aria-labelledby="heading-mistakes">
+            <div class="mistakes-head">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+                <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+                <line x1="12" y1="9" x2="12" y2="13" />
+                <line x1="12" y1="17" x2="12.01" y2="17" />
+              </svg>
+              <h2 id="heading-mistakes">{jp.commonMistakesTitle}</h2>
+            </div>
+            <ul class="mistakes-list">
+              {mistakesList.map((item) => <li>{item}</li>)}
+            </ul>
+          </section>
+        )}
+
+        {hasFaqs && data.faqs && (
+          <section id="faqs" class="job-section card" aria-labelledby="heading-faqs">
+            <h2 id="heading-faqs">{jp.faqsTitle}</h2>
+            <div class="faq-list">
+              {data.faqs.map((faq) => (
+                <details class="faq-item">
+                  <summary class="faq-question">{faq.q}</summary>
+                  <p class="faq-answer">{faq.a}</p>
+                </details>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {hasHelpline && data.helpline && (
+          <section id="helpline" class="job-section card" aria-labelledby="heading-helpline">
+            <h2 id="heading-helpline">{jp.helplineTitle}</h2>
+            <dl class="helpline-list">
+              {data.helpline.phone && (
+                <div class="helpline-row">
+                  <dt>{jp.helplinePhone}</dt>
+                  <dd>
+                    <a href={`tel:${data.helpline.phone.replace(/\s+/g, '')}`}>
+                      {data.helpline.phone}
+                    </a>
+                  </dd>
+                </div>
+              )}
+              {data.helpline.email && (
+                <div class="helpline-row">
+                  <dt>{jp.helplineEmail}</dt>
+                  <dd>
+                    <a href={`mailto:${data.helpline.email}`}>{data.helpline.email}</a>
+                  </dd>
+                </div>
+              )}
+              {data.helpline.hours && (
+                <div class="helpline-row">
+                  <dt>{jp.helplineHours}</dt>
+                  <dd>{data.helpline.hours}</dd>
+                </div>
+              )}
+            </dl>
+          </section>
+        )}
+
+        {hasUpdates && (
+          <section id="updates" class="job-section card" aria-labelledby="heading-updates">
+            <h2 id="heading-updates">{jp.updatesTitle}</h2>
+            <ul class="updates-list">
+              {sortedUpdates.map((u) => (
+                <li class="update-row">
+                  <time class="update-date" datetime={u.date}>{formatIndianDate(u.date)}</time>
+                  <span>{u.text}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        <section id="sources" class="job-section card-muted" aria-labelledby="heading-sources">
+          <h2 id="heading-sources">{jp.sourcesTitle}</h2>
+          <ul class="sources-list">
+            {data.sources.map((src) => (
+              <li>
+                <a href={src} target="_blank" rel="noopener noreferrer">
+                  {src}
+                </a>
+                <code class="source-host">{extractHostname(src)}</code>
+              </li>
+            ))}
+          </ul>
+
+          <p class="sources-disclaimer">{t.disclaimerText}</p>
+
+          <div class="report-link-wrap" data-pagefind-ignore>
+            <a href={reportHref} class="btn">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z" />
+                <line x1="4" y1="22" x2="4" y2="15" />
+              </svg>
+              <span>{jp.reportBrokenLink}</span>
+            </a>
+          </div>
+        </section>
+      </div>
+    </div>
+  </article>
+</BaseLayout>
+
+<style>
+  .job-page {
+    padding-block: var(--space-5);
+    display: grid;
+    gap: var(--space-4);
+  }
+
+  .job-header {
+    display: grid;
+    gap: var(--space-3);
+  }
+
+  .job-header h1 {
+    margin-bottom: 0;
+  }
+
+  .job-badges {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .job-meta-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-5);
+    font-size: var(--text-sm);
+    color: var(--color-ink-muted);
+  }
+
+  .job-summary {
+    margin-bottom: 0;
+    font-size: var(--text-lg);
+    line-height: 1.5;
+  }
+
+  .banner-wrap {
+    margin-block: 0;
+  }
+
+  .mobile-jump {
+    background-color: var(--color-surface);
+    border: var(--border-ink);
+    border-radius: var(--radius-md);
+    padding: var(--space-3);
+  }
+
+  .mobile-jump-label {
+    display: block;
+    font-family: var(--font-heading);
+    font-size: var(--text-xs);
+    font-weight: 800;
+    color: var(--color-ink-muted);
+    margin-bottom: var(--space-2);
+  }
+
+  .jump-chips {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    gap: var(--space-2);
+    overflow-x: auto;
+    padding-bottom: 0.25rem;
+  }
+
+  .jump-chip {
+    display: inline-flex;
+    align-items: center;
+    white-space: nowrap;
+    padding: 0.35rem 0.65rem;
+    background-color: var(--color-surface-muted);
+    color: var(--color-ink);
+    border: var(--border-ink);
+    border-radius: var(--radius-sm);
+    font-family: var(--font-heading);
+    font-size: var(--text-xs);
+    font-weight: 800;
+    text-decoration: none;
+  }
+
+  .jump-chip:hover {
+    background-color: var(--color-accent);
+    color: var(--color-on-accent);
+  }
+
+  .job-layout {
+    display: grid;
+    gap: var(--space-5);
+    align-items: start;
+  }
+
+  .toc-rail {
+    display: none;
+  }
+
+  .job-sections {
+    display: grid;
+    gap: var(--space-5);
+    min-width: 0;
+  }
+
+  @media (min-width: 62rem) {
+    .mobile-jump {
+      display: none;
+    }
+
+    .job-layout {
+      grid-template-columns: 15.5rem 1fr;
+    }
+
+    .toc-rail {
+      display: block;
+      position: sticky;
+      top: var(--space-4);
+    }
+  }
+
+  .toc-card {
+    padding: var(--space-4);
+  }
+
+  .toc-title {
+    font-size: var(--text-base);
+    margin-bottom: var(--space-3);
+    padding-bottom: var(--space-2);
+    border-bottom: var(--border-ink);
+  }
+
+  .toc-list {
+    margin: 0;
+    padding-left: 1.25rem;
+    display: grid;
+    gap: var(--space-2);
+    font-size: var(--text-sm);
+  }
+
+  .toc-link {
+    color: var(--color-ink);
+    text-decoration: none;
+    font-weight: 600;
+  }
+
+  .toc-link:hover {
+    color: var(--color-primary);
+    text-decoration: underline;
+  }
+
+  .selection-steps {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: var(--space-2);
+  }
+
+  .selection-step {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-3);
+    background-color: var(--color-bg);
+    border: var(--border-ink);
+    border-radius: var(--radius-sm);
+  }
+
+  .step-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    flex-shrink: 0;
+    background-color: var(--color-primary);
+    color: var(--color-on-primary);
+    border: var(--border-ink);
+    border-radius: var(--radius-sm);
+    font-family: var(--font-heading);
+    font-weight: 800;
+  }
+
+  .step-text {
+    font-weight: 700;
+  }
+
+  .pattern-facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin: 0 0 var(--space-4);
+  }
+
+  .pattern-chip {
+    background-color: var(--color-bg);
+    border: var(--border-ink);
+    border-radius: var(--radius-sm);
+    padding: var(--space-2) var(--space-3);
+  }
+
+  .pattern-chip dt {
+    font-family: var(--font-heading);
+    font-size: var(--text-xs);
+    font-weight: 800;
+    color: var(--color-ink-muted);
+  }
+
+  .pattern-chip dd {
+    margin: 0;
+    font-weight: 700;
+    font-size: var(--text-sm);
+  }
+
+  .mistakes-box {
+    background-color: var(--color-surface);
+    border: var(--border-ink);
+    border-left: 8px solid var(--color-status-closing);
+    border-radius: var(--radius-md);
+    padding: var(--space-5);
+  }
+
+  .mistakes-head {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin-bottom: var(--space-3);
+  }
+
+  .mistakes-head svg {
+    flex-shrink: 0;
+    color: var(--color-status-closing);
+  }
+
+  .mistakes-head h2 {
+    margin-bottom: 0;
+  }
+
+  .mistakes-list {
+    margin: 0;
+    padding-left: 1.25rem;
+    display: grid;
+    gap: var(--space-2);
+    font-weight: 600;
+  }
+
+  .faq-list {
+    display: grid;
+    gap: var(--space-2);
+  }
+
+  .faq-item {
+    border: var(--border-ink);
+    border-radius: var(--radius-sm);
+    background-color: var(--color-bg);
+  }
+
+  .faq-question {
+    padding: var(--space-3);
+    font-family: var(--font-heading);
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  .faq-item[open] .faq-question {
+    background-color: var(--color-surface-muted);
+    border-bottom: var(--border-ink);
+  }
+
+  .faq-answer {
+    margin: 0;
+    padding: var(--space-3);
+    max-width: none;
+  }
+
+  .helpline-list {
+    margin: 0;
+    display: grid;
+    gap: var(--space-2);
+  }
+
+  .helpline-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-3);
+    background-color: var(--color-bg);
+    border: var(--border-ink);
+    border-radius: var(--radius-sm);
+  }
+
+  .helpline-row dt {
+    font-family: var(--font-heading);
+    font-weight: 800;
+    min-width: 6rem;
+  }
+
+  .helpline-row dd {
+    margin: 0;
+  }
+
+  .updates-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: var(--space-2);
+  }
+
+  .update-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-3);
+    padding: var(--space-2) var(--space-3);
+    background-color: var(--color-bg);
+    border: var(--border-ink);
+    border-radius: var(--radius-sm);
+  }
+
+  .update-date {
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    font-weight: 700;
+    padding: 0.1rem 0.4rem;
+    background-color: var(--color-surface-muted);
+    border: 1px solid var(--color-ink);
+  }
+
+  .sources-list {
+    margin: 0 0 var(--space-4);
+    padding-left: 1.25rem;
+    display: grid;
+    gap: var(--space-2);
+    word-break: break-all;
+  }
+
+  .sources-list li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .source-host {
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    background-color: var(--color-surface);
+    padding: 0.1rem 0.35rem;
+    border: 1px solid var(--color-ink);
+  }
+
+  .sources-disclaimer {
+    font-size: var(--text-sm);
+    font-weight: 700;
+    margin-bottom: var(--space-4);
+  }
+
+  .report-link-wrap {
+    display: flex;
+    flex-wrap: wrap;
+  }
+</style>

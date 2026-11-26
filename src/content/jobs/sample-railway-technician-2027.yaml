@@ -1,0 +1,75 @@
+id: sample-railway-technician-2027
+title: "Sample Railway Technician Recruitment 2027"
+shortTitle: "Sample RRB Technician 2027"
+cycle: "2027"
+organization: "Sample Railway Recruitment Board"
+department: "Railway"
+category: [railway]
+state: "All India"
+qualification: ["10th", "ITI", "Diploma"]
+vacancies: 500
+status: closing-soon
+summary: "Sample placeholder posting representing a railway technical recruitment closing soon."
+
+importantDates:
+  - label: "Notification released"
+    type: notification
+    date: 2026-10-25
+  - label: "Online application starts"
+    type: application-start
+    date: 2026-11-01
+  - label: "Last date to apply"
+    type: application-end
+    date: 2026-11-30
+    time: "23:59 IST"
+  - label: "Fee payment deadline"
+    type: fee-end
+    date: 2026-12-02
+  - label: "Correction window"
+    type: correction
+    start: 2026-12-04
+    end: 2026-12-08
+
+links:
+  - label: "Official CEN notification (PDF)"
+    stage: notification
+    url: "https://example.gov.in/sample-rrb/2027/cen.pdf"
+    lastVerified: 2026-11-24
+  - label: "Apply online portal"
+    stage: apply
+    url: "https://example.gov.in/sample-rrb/2027/apply"
+    lastVerified: 2026-11-24
+
+fees:
+  - category: "General / OBC"
+    amount: 500
+  - category: "SC / ST / PwBD / Women"
+    amount: 250
+paymentModes: ["UPI", "Net banking"]
+
+eligibility:
+  ageMin: 18
+  ageMax: 33
+  ageAsOn: 2027-01-01
+  ageRelaxation:
+    - category: "OBC"
+      years: 3
+    - category: "SC / ST"
+      years: 5
+  education: "Sample requirement: 10th pass with ITI or Diploma in relevant trade."
+  postOverrides:
+    - post: "Technician Grade I (Sample)"
+      ageMin: 18
+      ageMax: 36
+      vacancies: 100
+      education: "Sample requirement: Diploma or B.Sc."
+    - post: "Technician Grade III (DOB Cutoff Sample)"
+      dobMin: 1994-01-02
+      dobMax: 2009-01-01
+      vacancies: 400
+      education: "Sample requirement: 10th pass with ITI in relevant trade."
+
+sources:
+  - "https://example.gov.in/sample-rrb/2027/"
+sample: true
+lastReviewed: 2026-11-24

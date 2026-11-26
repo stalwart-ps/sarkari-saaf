@@ -1,0 +1,50 @@
+id: sample-ssc-chsl-2027
+title: "Sample SSC Combined Higher Secondary Level 2027"
+shortTitle: "Sample SSC CHSL 2027"
+cycle: "2027"
+organization: "Sample Staff Selection Portal"
+department: "SSC"
+category: [ssc]
+state: "All India"
+qualification: ["12th"]
+vacancies: null
+status: upcoming
+summary: "Sample placeholder posting showing an upcoming 12th-level recruitment with unannounced vacancies."
+
+importantDates:
+  - label: "Tentative notification"
+    type: notification
+    date: 2027-01-10
+  - label: "Online application starts"
+    type: application-start
+    date: 2027-01-15
+  - label: "Last date to apply"
+    type: application-end
+    date: 2027-02-15
+  - label: "Tier I Exam"
+    type: exam
+    date: null
+    note: "Sample: expected Q2 2027"
+
+links:
+  - label: "Sample exam calendar (PDF)"
+    stage: notification
+    url: "https://example.gov.in/sample-ssc/2027/calendar.pdf"
+    lastVerified: 2026-11-20
+
+fees:
+  - category: "General / OBC / EWS"
+    amount: 100
+  - category: "SC / ST / Women / PwBD"
+    amount: 0
+
+eligibility:
+  ageMin: 18
+  ageMax: 27
+  ageAsOn: 2027-08-01
+  education: "Sample requirement: 12th standard pass from a recognized board."
+
+sources:
+  - "https://example.gov.in/sample-ssc/2027/"
+sample: true
+lastReviewed: 2026-11-20

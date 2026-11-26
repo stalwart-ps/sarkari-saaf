@@ -1,0 +1,332 @@
+---
+import { getTranslations, type Locale } from '../i18n';
+import { formatIndianDate } from '../lib/dates';
+import type { JobPosting } from '../lib/jobSchema';
+
+interface Props {
+  jobId: string;
+  dates: JobPosting['importantDates'];
+  todayIst: string;
+  locale?: Locale;
+}
+
+const { jobId, dates, todayIst, locale = 'en' } = Astro.props;
+if (!dates || dates.length === 0) return;
+
+const t = getTranslations(locale);
+const jp = t.jobPage;
+
+type EventState = 'past' | 'current' | 'upcoming' | 'tba';
+
+interface TimelineEntry {
+  kind: 'event';
+  item: JobPosting['importantDates'][number];
+  state: EventState;
+  sortKey: string | null;
+}
+
+interface TodayEntry {
+  kind: 'today';
+}
+
+function getEventState(item: JobPosting['importantDates'][number]): EventState {
+  if (item.start || item.end) {
+    const start = item.start ?? item.end;
+    const end = item.end ?? item.start;
+    if (!start) return 'tba';
+    if (end && todayIst > end) return 'past';
+    if (start && end && todayIst >= start && todayIst <= end) return 'current';
+    if (todayIst === start) return 'current';
+    if (todayIst < start) return 'upcoming';
+    return 'past';
+  }
+  if (!item.date) return 'tba';
+  if (item.date < todayIst) return 'past';
+  if (item.date === todayIst) return 'current';
+  return 'upcoming';
+}
+
+const hasAnyKnownDate = dates.some((d) => Boolean(d.date ?? d.start));
+
+const eventRows: TimelineEntry[] = dates.map((item) => ({
+  kind: 'event',
+  item,
+  state: getEventState(item),
+  sortKey: item.date ?? item.start ?? null,
+}));
+
+// Insert "Today (IST)" marker right before the first future known event (or after all past known events).
+const rows: Array<TimelineEntry | TodayEntry> = [];
+let todayInserted = false;
+
+for (const row of eventRows) {
+  if (!todayInserted && row.sortKey && row.sortKey > todayIst) {
+    rows.push({ kind: 'today' });
+    todayInserted = true;
+  }
+  rows.push(row);
+}
+
+if (!todayInserted && hasAnyKnownDate) {
+  const firstTbaIdx = rows.findIndex((r) => r.kind === 'event' && r.state === 'tba');
+  if (firstTbaIdx >= 0) {
+    rows.splice(firstTbaIdx, 0, { kind: 'today' });
+  } else {
+    rows.push({ kind: 'today' });
+  }
+}
+
+const stateLabels: Record<EventState, string> = {
+  past: jp.eventPast,
+  current: jp.eventCurrent,
+  upcoming: jp.eventUpcoming,
+  tba: jp.eventTba,
+};
+---
+
+<section id="important-dates" class="job-section card" aria-labelledby="heading-dates">
+  <div class="section-header-row">
+    <h2 id="heading-dates">{jp.datesTitle}</h2>
+    {hasAnyKnownDate && (
+      <a
+        href={`/jobs/${jobId}.ics`}
+        download={`${jobId}.ics`}
+        class="btn btn-accent btn-calendar"
+      >
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+          <rect x="3" y="4" width="18" height="18" rx="2" />
+          <line x1="16" y1="2" x2="16" y2="6" />
+          <line x1="8" y1="2" x2="8" y2="6" />
+          <line x1="3" y1="10" x2="21" y2="10" />
+          <line x1="12" y1="14" x2="12" y2="18" />
+          <line x1="10" y1="16" x2="14" y2="16" />
+        </svg>
+        <span>{jp.addToCalendar}</span>
+      </a>
+    )}
+  </div>
+
+  <ol class="timeline">
+    {rows.map((entry) => {
+      if (entry.kind === 'today') {
+        return (
+          <li class="timeline-today" aria-label={`${jp.todayMarker}: ${formatIndianDate(todayIst)}`}>
+            <span class="today-dot" aria-hidden="true"></span>
+            <div class="today-pill">
+              <strong>{jp.todayMarker}:</strong>{' '}
+              <time datetime={todayIst}>{formatIndianDate(todayIst)}</time>
+            </div>
+          </li>
+        );
+      }
+
+      const { item, state } = entry;
+      const isRange = item.start !== undefined || item.end !== undefined;
+      return (
+        <li class:list={['timeline-item', `state-${state}`]}>
+          <span class="timeline-marker" aria-hidden="true"></span>
+          <div class="timeline-content">
+            <div class="timeline-top">
+              <span class="timeline-label">{item.label}</span>
+              <span class:list={['timeline-state', `badge-${state}`]}>{stateLabels[state]}</span>
+            </div>
+            <div class="timeline-date">
+              {isRange ? (
+                item.start || item.end ? (
+                  <span>
+                    {item.start ? (
+                      <time datetime={item.start}>{formatIndianDate(item.start)}</time>
+                    ) : (
+                      t.labels.notAnnounced
+                    )}
+                    {' – '}
+                    {item.end ? (
+                      <time datetime={item.end}>{formatIndianDate(item.end)}</time>
+                    ) : (
+                      t.labels.notAnnounced
+                    )}
+                  </span>
+                ) : (
+                  <span class="tba-text">{t.labels.notAnnounced}</span>
+                )
+              ) : item.date ? (
+                <time datetime={item.date}>{formatIndianDate(item.date)}</time>
+              ) : (
+                <span class="tba-text">{t.labels.notAnnounced}</span>
+              )}
+              {item.time && <span class="time-chip">{item.time}</span>}
+            </div>
+            {item.note && <p class="timeline-note">{item.note}</p>}
+          </div>
+        </li>
+      );
+    })}
+  </ol>
+</section>
+
+<style>
+  .section-header-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    margin-bottom: var(--space-4);
+  }
+
+  .section-header-row h2 {
+    margin-bottom: 0;
+  }
+
+  .timeline {
+    list-style: none;
+    margin: 0;
+    padding: 0 0 0 1.25rem;
+    border-left: 3px solid var(--color-ink);
+    display: grid;
+    gap: var(--space-4);
+  }
+
+  .timeline-item,
+  .timeline-today {
+    position: relative;
+  }
+
+  .timeline-marker {
+    position: absolute;
+    left: calc(-1.25rem - 9px);
+    top: 0.35rem;
+    width: 15px;
+    height: 15px;
+    border: var(--border-ink);
+    background-color: var(--color-surface);
+  }
+
+  .state-past .timeline-marker {
+    background-color: var(--color-surface-muted);
+  }
+
+  .state-current .timeline-marker {
+    background-color: var(--color-status-open);
+  }
+
+  .state-upcoming .timeline-marker {
+    background-color: var(--color-accent);
+  }
+
+  .state-tba .timeline-marker {
+    background-color: var(--color-surface);
+    border-style: dashed;
+  }
+
+  .timeline-today {
+    margin-block: var(--space-1);
+  }
+
+  .today-dot {
+    position: absolute;
+    left: calc(-1.25rem - 10px);
+    top: 0.5rem;
+    width: 17px;
+    height: 17px;
+    border-radius: 50%;
+    background-color: var(--color-primary);
+    border: var(--border-ink);
+  }
+
+  .today-pill {
+    display: inline-block;
+    padding: 0.2rem 0.65rem;
+    background-color: var(--color-primary);
+    color: var(--color-on-primary);
+    border: var(--border-ink);
+    border-radius: var(--radius-sm);
+    font-size: var(--text-sm);
+  }
+
+  .timeline-content {
+    background-color: var(--color-bg);
+    border: var(--border-ink);
+    border-radius: var(--radius-sm);
+    padding: var(--space-3);
+  }
+
+  .state-current .timeline-content {
+    background-color: var(--color-surface);
+    border-left: 6px solid var(--color-status-open);
+  }
+
+  .timeline-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    margin-bottom: var(--space-1);
+  }
+
+  .timeline-label {
+    font-family: var(--font-heading);
+    font-weight: 800;
+    font-size: var(--text-base);
+  }
+
+  .timeline-state {
+    font-family: var(--font-heading);
+    font-size: var(--text-xs);
+    font-weight: 800;
+    padding: 0.1rem 0.45rem;
+    border: 1.5px solid var(--color-ink);
+    border-radius: 2px;
+  }
+
+  .badge-past {
+    background-color: var(--color-surface-muted);
+    color: var(--color-ink-muted);
+  }
+
+  .badge-current {
+    background-color: var(--color-status-open);
+    color: var(--color-on-status-open);
+  }
+
+  .badge-upcoming {
+    background-color: var(--color-accent);
+    color: var(--color-on-accent);
+  }
+
+  .badge-tba {
+    background-color: var(--color-surface);
+    color: var(--color-ink-muted);
+  }
+
+  .timeline-date {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    font-weight: 700;
+    font-size: var(--text-base);
+  }
+
+  .tba-text {
+    color: var(--color-ink-muted);
+    font-weight: 500;
+  }
+
+  .time-chip {
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    font-weight: 700;
+    padding: 0.1rem 0.4rem;
+    background-color: var(--color-surface-muted);
+    border: 1px solid var(--color-ink);
+    border-radius: 2px;
+  }
+
+  .timeline-note {
+    margin: var(--space-1) 0 0;
+    font-size: var(--text-sm);
+    color: var(--color-ink-muted);
+  }
+</style>

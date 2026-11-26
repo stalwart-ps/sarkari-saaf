@@ -1,0 +1,34 @@
+---
+import type { GetStaticPaths } from 'astro';
+import DepartmentView from '../../views/DepartmentView.astro';
+import { getActiveJobs, getDepartmentCatalog, type JobEntry } from '../../lib/jobs';
+
+export const getStaticPaths: GetStaticPaths = async () => {
+  const jobs = await getActiveJobs();
+  const catalog = getDepartmentCatalog(jobs);
+
+  return catalog.map((dept) => ({
+    params: { slug: dept.slug },
+    props: {
+      departmentLabel: dept.label,
+      departmentSlug: dept.slug,
+      allJobs: jobs,
+    },
+  }));
+};
+
+interface Props {
+  departmentLabel: string;
+  departmentSlug: string;
+  allJobs: JobEntry[];
+}
+
+const { departmentLabel, departmentSlug, allJobs } = Astro.props;
+---
+
+<DepartmentView
+  departmentLabel={departmentLabel}
+  departmentSlug={departmentSlug}
+  allJobs={allJobs}
+  locale="en"
+/>

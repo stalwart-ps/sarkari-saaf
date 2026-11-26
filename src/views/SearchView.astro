@@ -1,0 +1,188 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { getTranslations, type Locale } from '../i18n';
+
+interface Props {
+  locale?: Locale;
+}
+
+const { locale = 'en' } = Astro.props;
+const t = getTranslations(locale);
+const b = t.browsing;
+---
+
+<BaseLayout title={b.searchTitle} description={b.searchLead} locale={locale}>
+  <div class="container search-page">
+    <header class="card search-header">
+      <h1>{b.searchTitle}</h1>
+      <p class="search-lead">{b.searchLead}</p>
+    </header>
+
+    <section class="card search-shell" aria-label={b.searchTitle}>
+      <noscript>
+        <p class="search-notice">{b.searchNoJs}</p>
+      </noscript>
+
+      <div id="pagefind-search"></div>
+
+      <p id="pagefind-unavailable" class="search-notice" hidden>
+        {b.searchNoResultsDev}
+      </p>
+    </section>
+  </div>
+</BaseLayout>
+
+<script is:inline>
+  (function initPagefindSearch() {
+    var container = document.getElementById('pagefind-search');
+    var unavailable = document.getElementById('pagefind-unavailable');
+    if (!container) return;
+
+    var link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = '/pagefind/pagefind-ui.css';
+    document.head.appendChild(link);
+
+    var script = document.createElement('script');
+    script.src = '/pagefind/pagefind-ui.js';
+    script.onload = function () {
+      if (typeof window.PagefindUI !== 'function') {
+        if (unavailable) unavailable.hidden = false;
+        return;
+      }
+
+      var ui = new window.PagefindUI({
+        element: '#pagefind-search',
+        showSubResults: true,
+        showImages: false,
+        resetStyles: false,
+      });
+
+      var params = new URLSearchParams(window.location.search);
+      var initialQuery = params.get('q');
+      if (initialQuery && initialQuery.trim()) {
+        ui.triggerSearch(initialQuery.trim());
+      }
+
+      container.addEventListener('input', function (event) {
+        var target = event.target;
+        if (target && target.tagName === 'INPUT') {
+          var nextUrl = new URL(window.location.href);
+          var val = target.value.trim();
+          if (val) {
+            nextUrl.searchParams.set('q', val);
+          } else {
+            nextUrl.searchParams.delete('q');
+          }
+          window.history.replaceState({}, '', nextUrl.toString());
+        }
+      });
+    };
+
+    script.onerror = function () {
+      if (unavailable) unavailable.hidden = false;
+    };
+
+    document.head.appendChild(script);
+  })();
+</script>
+
+<style>
+  .search-page {
+    padding-block: var(--space-5);
+    display: grid;
+    gap: var(--space-5);
+  }
+
+  .search-header h1 {
+    margin-bottom: var(--space-2);
+  }
+
+  .search-lead {
+    margin: 0;
+    color: var(--color-ink-muted);
+  }
+
+  .search-notice {
+    margin: 0;
+    padding: var(--space-3);
+    background-color: var(--color-surface-muted);
+    border: var(--border-ink);
+    border-radius: var(--radius-sm);
+    font-weight: 600;
+  }
+
+  .search-shell {
+    --pagefind-ui-scale: 1;
+    --pagefind-ui-primary: var(--color-primary);
+    --pagefind-ui-text: var(--color-ink);
+    --pagefind-ui-background: var(--color-surface);
+    --pagefind-ui-border: var(--color-ink);
+    --pagefind-ui-tag: var(--color-surface-muted);
+    --pagefind-ui-border-width: 2px;
+    --pagefind-ui-border-radius: 4px;
+    --pagefind-ui-font: var(--font-body);
+  }
+
+  .search-shell :global(.pagefind-ui__search-input) {
+    font-family: var(--font-body);
+    font-weight: 600;
+    color: var(--color-ink);
+    background-color: var(--color-bg);
+    border: var(--border-ink);
+    border-radius: var(--radius-sm);
+    min-height: 3rem;
+  }
+
+  .search-shell :global(.pagefind-ui__search-input:focus-visible) {
+    outline: var(--focus-ring);
+    outline-offset: 2px;
+  }
+
+  .search-shell :global(.pagefind-ui__search-clear) {
+    background-color: var(--color-surface-muted);
+    color: var(--color-ink);
+    border: var(--border-ink);
+    border-radius: var(--radius-sm);
+    font-family: var(--font-heading);
+    font-weight: 800;
+  }
+
+  .search-shell :global(.pagefind-ui__message) {
+    font-family: var(--font-heading);
+    font-weight: 800;
+    color: var(--color-ink);
+  }
+
+  .search-shell :global(.pagefind-ui__result) {
+    background-color: var(--color-bg);
+    border: var(--border-ink);
+    border-radius: var(--radius-sm);
+    padding: var(--space-4);
+    margin-top: var(--space-3);
+    box-shadow: var(--shadow-hard-sm);
+  }
+
+  .search-shell :global(.pagefind-ui__result-title),
+  .search-shell :global(.pagefind-ui__result-link) {
+    font-family: var(--font-heading);
+    font-weight: 800;
+    color: var(--color-primary);
+  }
+
+  .search-shell :global(.pagefind-ui__button) {
+    background-color: var(--color-accent);
+    color: var(--color-on-accent);
+    border: var(--border-ink);
+    border-radius: var(--radius-sm);
+    font-family: var(--font-heading);
+    font-weight: 800;
+    box-shadow: var(--shadow-hard-sm);
+  }
+
+  .search-shell :global(mark) {
+    background-color: var(--color-accent);
+    color: var(--color-on-accent);
+    padding: 0 0.15rem;
+  }
+</style>

@@ -1,0 +1,74 @@
+---
+import { getTranslations, localePath, type Locale } from '../i18n';
+import { formatIndianDate, getTodayIST } from '../lib/dates';
+import Disclaimer from './Disclaimer.astro';
+
+interface Props {
+  locale?: Locale;
+}
+
+const { locale = 'en' } = Astro.props;
+const t = getTranslations(locale);
+const todayIst = getTodayIST();
+const aboutHref = localePath('/about', locale);
+---
+
+<footer class="site-footer">
+  <Disclaimer locale={locale} compact={true} />
+  <div class="container footer-inner">
+    <div class="footer-col">
+      <p class="footer-brand">{t.siteName}</p>
+      <p class="footer-copy">{t.footer.note}</p>
+      <p class="footer-copy">
+        <a href={aboutHref}>{t.footer.aboutLink}</a>
+      </p>
+    </div>
+    <div class="footer-meta">
+      <p class="footer-copy">{t.footer.verifyReminder}</p>
+      <p class="footer-date">
+        <span>{t.labels.builtInIst}:</span>
+        <time datetime={todayIst}>{formatIndianDate(todayIst)}</time>
+      </p>
+    </div>
+  </div>
+</footer>
+
+<style>
+  .site-footer {
+    margin-top: var(--space-7);
+    background-color: var(--color-surface-muted);
+    border-top: var(--border-ink);
+  }
+
+  .footer-inner {
+    display: grid;
+    gap: var(--space-4);
+    padding-block: var(--space-5);
+  }
+
+  @media (min-width: 48rem) {
+    .footer-inner {
+      grid-template-columns: 1.4fr 1fr;
+      align-items: start;
+    }
+  }
+
+  .footer-brand {
+    font-family: var(--font-heading);
+    font-size: var(--text-lg);
+    font-weight: 800;
+    margin-bottom: var(--space-2);
+  }
+
+  .footer-copy {
+    font-size: var(--text-sm);
+    color: var(--color-ink-muted);
+    margin-bottom: var(--space-2);
+  }
+
+  .footer-date {
+    font-size: var(--text-sm);
+    font-weight: 700;
+    margin-bottom: 0;
+  }
+</style>

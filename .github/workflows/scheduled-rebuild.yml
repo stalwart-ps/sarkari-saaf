@@ -1,0 +1,22 @@
+name: Daily Scheduled Rebuild (Cloudflare Pages)
+
+on:
+  schedule:
+    # 18:35 UTC = 00:05 IST daily so date-based statuses and countdowns refresh after midnight
+    - cron: '35 18 * * *'
+  workflow_dispatch:
+
+jobs:
+  trigger-rebuild:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger Cloudflare Pages deploy hook
+        env:
+          CLOUDFLARE_DEPLOY_HOOK: ${{ secrets.CLOUDFLARE_DEPLOY_HOOK }}
+        run: |
+          if [ -z "$CLOUDFLARE_DEPLOY_HOOK" ]; then
+            echo "Error: CLOUDFLARE_DEPLOY_HOOK repository secret is not set. See DEPLOY.md."
+            exit 1
+          fi
+          curl -fsS -X POST "$CLOUDFLARE_DEPLOY_HOOK"
+          echo "Triggered Cloudflare Pages rebuild successfully."

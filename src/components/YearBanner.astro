@@ -1,0 +1,114 @@
+---
+import { getTranslations, localePath, type Locale } from '../i18n';
+import type { JobEntry } from '../lib/jobs';
+import { computeJobStatus } from '../lib/status';
+import CycleBadge from './CycleBadge.astro';
+import StatusBadge from './StatusBadge.astro';
+
+interface Props {
+  currentCycle: string;
+  relatedJobs: JobEntry[];
+  todayIst: string;
+  locale?: Locale;
+}
+
+const { currentCycle, relatedJobs, todayIst, locale = 'en' } = Astro.props;
+if (relatedJobs.length === 0) return;
+
+const t = getTranslations(locale);
+const jp = t.jobPage;
+---
+
+<aside class="year-banner" aria-label="Cycle disambiguation">
+  <div class="year-banner-text">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+      <rect x="3" y="4" width="18" height="18" rx="2" />
+      <line x1="16" y1="2" x2="16" y2="6" />
+      <line x1="8" y1="2" x2="8" y2="6" />
+      <line x1="3" y1="10" x2="21" y2="10" />
+    </svg>
+    <p>
+      {jp.yearBannerPrefix} <strong>{currentCycle}</strong> {t.labels.cycle.toLowerCase()}. {jp.yearBannerSuffix}
+    </p>
+  </div>
+  <ul class="related-cycle-list">
+    {relatedJobs.map((rel) => {
+      const relStatus = computeJobStatus(rel.data, todayIst);
+      return (
+        <li>
+          <a href={localePath(`/jobs/${rel.id}`, locale)} class="related-cycle-link">
+            <CycleBadge cycle={rel.data.cycle} locale={locale} />
+            <span class="related-title">{rel.data.shortTitle}</span>
+            <StatusBadge status={relStatus} locale={locale} />
+          </a>
+        </li>
+      );
+    })}
+  </ul>
+</aside>
+
+<style>
+  .year-banner {
+    background-color: var(--color-surface);
+    border: var(--border-ink);
+    border-left: 8px solid var(--color-primary);
+    border-radius: var(--radius-md);
+    padding: var(--space-4);
+    display: grid;
+    gap: var(--space-3);
+  }
+
+  .year-banner-text {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-2);
+  }
+
+  .year-banner-text svg {
+    flex-shrink: 0;
+    margin-top: 0.15rem;
+    color: var(--color-primary);
+  }
+
+  .year-banner-text p {
+    margin: 0;
+    max-width: none;
+    font-size: var(--text-base);
+  }
+
+  .related-cycle-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+
+  .related-cycle-link {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-3);
+    background-color: var(--color-surface-muted);
+    border: var(--border-ink);
+    border-radius: var(--radius-sm);
+    text-decoration: none;
+    color: var(--color-ink);
+    font-weight: 700;
+    font-size: var(--text-sm);
+    box-shadow: var(--shadow-hard-sm);
+  }
+
+  .related-cycle-link:hover {
+    background-color: var(--color-accent);
+    color: var(--color-on-accent);
+  }
+
+  .related-title {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 2px;
+  }
+</style>

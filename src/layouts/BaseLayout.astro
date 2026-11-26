@@ -1,0 +1,109 @@
+---
+import '../styles/tokens.css';
+import '../styles/global.css';
+import '../styles/print.css';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import Disclaimer from '../components/Disclaimer.astro';
+import SampleBanner from '../components/SampleBanner.astro';
+import { getTranslations, localePath, stripLocalePrefix, type Locale } from '../i18n';
+import { isSampleModeEnabled } from '../lib/jobs';
+
+interface Props {
+  title: string;
+  description?: string;
+  locale?: Locale;
+  ogType?: 'website' | 'article';
+  noindex?: boolean;
+}
+
+const {
+  title,
+  description = 'Clear, cycle-by-cycle guide to official Indian government job recruitment links and dates.',
+  locale = 'en',
+  ogType = 'website',
+  noindex = false,
+} = Astro.props;
+
+const t = getTranslations(locale);
+const fullTitle = title === t.siteName ? title : `${title} — ${t.siteName}`;
+const showSampleBanner = isSampleModeEnabled();
+
+const basePath = stripLocalePrefix(Astro.url.pathname);
+const enPath = localePath(basePath, 'en');
+const hiPath = localePath(basePath, 'hi');
+const canonicalPath = localePath(basePath, locale);
+
+const siteBase = Astro.site ?? Astro.url;
+const canonicalUrl = new URL(canonicalPath, siteBase).toString();
+const enUrl = new URL(enPath, siteBase).toString();
+const hiUrl = new URL(hiPath, siteBase).toString();
+const ogImageUrl = new URL('/og-default.png', siteBase).toString();
+const ogLocale = locale === 'hi' ? 'hi_IN' : 'en_IN';
+const cfAnalyticsToken = import.meta.env.PUBLIC_CF_ANALYTICS_TOKEN?.trim();
+
+const faviconSvg = encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect x="2" y="2" width="28" height="28" rx="3" fill="#1D3FD8" stroke="#111111" stroke-width="2.5"/><rect x="6" y="6" width="8" height="8" fill="#FFC700" stroke="#111111" stroke-width="2"/><path d="M11 20l4 4 9-10" stroke="#FFFFFF" stroke-width="3" fill="none"/></svg>',
+);
+---
+
+<!doctype html>
+<html lang={locale}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#FAF7F0" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    {noindex && <meta name="robots" content="noindex" />}
+    {!noindex && (
+      <>
+        <link rel="canonical" href={canonicalUrl} />
+        <link rel="alternate" hreflang="en" href={enUrl} />
+        <link rel="alternate" hreflang="hi" href={hiUrl} />
+        <link rel="alternate" hreflang="x-default" href={enUrl} />
+      </>
+    )}
+
+    <meta property="og:type" content={ogType} />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:site_name" content={t.siteName} />
+    <meta property="og:locale" content={ogLocale} />
+    <meta property="og:image" content={ogImageUrl} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={fullTitle} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={fullTitle} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImageUrl} />
+
+    <link rel="icon" type="image/svg+xml" href={`data:image/svg+xml,${faviconSvg}`} />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Archivo:wght@700;800&family=Noto+Sans+Devanagari:wght@400;600;700&family=Noto+Sans:wght@400;500;700&display=swap"
+    />
+    <slot name="head" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">{t.nav.skipToContent}</a>
+    <Header locale={locale} />
+    <Disclaimer locale={locale} />
+    {showSampleBanner && <SampleBanner locale={locale} />}
+    <main id="main-content" tabindex="-1">
+      <slot />
+    </main>
+    <Footer locale={locale} />
+    {cfAnalyticsToken && (
+      <script
+        defer
+        src="https://static.cloudflareinsights.com/beacon.min.js"
+        data-cf-beacon={JSON.stringify({ token: cfAnalyticsToken })}
+      ></script>
+    )}
+  </body>
+</html>

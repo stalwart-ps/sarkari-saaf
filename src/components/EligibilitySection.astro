@@ -1,0 +1,258 @@
+---
+import { getTranslations, type Locale } from '../i18n';
+import { formatAgeLimitsLabel } from '../lib/age';
+import { formatIndianDate } from '../lib/dates';
+import type { JobPosting } from '../lib/jobSchema';
+
+interface Props {
+  eligibility: NonNullable<JobPosting['eligibility']>;
+  locale?: Locale;
+}
+
+const { eligibility, locale = 'en' } = Astro.props;
+const t = getTranslations(locale);
+const jp = t.jobPage;
+
+const ageLabel = formatAgeLimitsLabel(eligibility.ageMin, eligibility.ageMax);
+const hasDobBounds = Boolean(eligibility.dobMin || eligibility.dobMax);
+const hasTopFacts = Boolean(
+  ageLabel ||
+    eligibility.ageAsOn ||
+    hasDobBounds ||
+    eligibility.education ||
+    eligibility.nationality,
+);
+---
+
+<section id="eligibility" class="job-section card" aria-labelledby="heading-eligibility">
+  <h2 id="heading-eligibility">{jp.eligibilityTitle}</h2>
+
+  {hasTopFacts && (
+    <dl class="elig-facts">
+      {ageLabel && (
+        <div class="elig-row">
+          <dt>{jp.ageLimit}</dt>
+          <dd>
+            <strong>{ageLabel}</strong>
+            {eligibility.ageAsOn && (
+              <span>
+                {' '}
+                ({jp.ageAsOn.toLowerCase()}{' '}
+                <time datetime={eligibility.ageAsOn}>
+                  {formatIndianDate(eligibility.ageAsOn)}
+                </time>
+                )
+              </span>
+            )}
+          </dd>
+        </div>
+      )}
+
+      {!ageLabel && eligibility.ageAsOn && (
+        <div class="elig-row">
+          <dt>{jp.ageAsOn}</dt>
+          <dd>
+            <time datetime={eligibility.ageAsOn}>{formatIndianDate(eligibility.ageAsOn)}</time>
+          </dd>
+        </div>
+      )}
+
+      {hasDobBounds && (
+        <div class="elig-row">
+          <dt>{jp.dobRange}</dt>
+          <dd>
+            {eligibility.dobMin && eligibility.dobMax ? (
+              <span>
+                <time datetime={eligibility.dobMin}>{formatIndianDate(eligibility.dobMin)}</time>
+                {' – '}
+                <time datetime={eligibility.dobMax}>{formatIndianDate(eligibility.dobMax)}</time>
+              </span>
+            ) : eligibility.dobMin ? (
+              <span>
+                {jp.dobEarliest}{' '}
+                <time datetime={eligibility.dobMin}>{formatIndianDate(eligibility.dobMin)}</time>
+              </span>
+            ) : eligibility.dobMax ? (
+              <span>
+                {jp.dobLatest}{' '}
+                <time datetime={eligibility.dobMax}>{formatIndianDate(eligibility.dobMax)}</time>
+              </span>
+            ) : null}
+          </dd>
+        </div>
+      )}
+
+      {eligibility.education && (
+        <div class="elig-row">
+          <dt>{jp.educationLabel}</dt>
+          <dd>{eligibility.education}</dd>
+        </div>
+      )}
+
+      {eligibility.nationality && (
+        <div class="elig-row">
+          <dt>{jp.nationalityLabel}</dt>
+          <dd>{eligibility.nationality}</dd>
+        </div>
+      )}
+    </dl>
+  )}
+
+  {eligibility.ageRelaxation && eligibility.ageRelaxation.length > 0 && (
+    <div class="sub-block">
+      <h3>{jp.ageRelaxationTitle}</h3>
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th scope="col">{jp.categoryLabel}</th>
+              <th scope="col">{jp.relaxationLabel}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {eligibility.ageRelaxation.map((row) => (
+              <tr>
+                <td>{row.category}</td>
+                <td>
+                  {row.years > 0 ? `+${row.years} ${jp.yearsSuffix}` : `0 ${jp.yearsSuffix}`}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  )}
+
+  {eligibility.postOverrides && eligibility.postOverrides.length > 0 && (
+    <div class="sub-block">
+      <h3>{jp.postOverridesTitle}</h3>
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th scope="col">{jp.postName}</th>
+              <th scope="col">{jp.ageLimit} / {jp.dobRange}</th>
+              <th scope="col">{jp.educationLabel}</th>
+              <th scope="col">{jp.postsCount}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {eligibility.postOverrides.map((po) => {
+              const postAge = formatAgeLimitsLabel(po.ageMin, po.ageMax);
+              const postDob =
+                po.dobMin && po.dobMax
+                  ? `${formatIndianDate(po.dobMin)} – ${formatIndianDate(po.dobMax)}`
+                  : po.dobMin
+                    ? `${jp.dobEarliest} ${formatIndianDate(po.dobMin)}`
+                    : po.dobMax
+                      ? `${jp.dobLatest} ${formatIndianDate(po.dobMax)}`
+                      : null;
+
+              return (
+                <tr>
+                  <td><strong>{po.post}</strong></td>
+                  <td>
+                    {postAge && <div>{postAge}</div>}
+                    {postDob && <div class="muted-cell">{postDob}</div>}
+                    {!postAge && !postDob && <span class="muted-cell">Same as default</span>}
+                  </td>
+                  <td>{po.education ?? eligibility.education ?? '—'}</td>
+                  <td>
+                    {po.vacancies != null
+                      ? po.vacancies.toLocaleString('en-IN')
+                      : t.labels.notAnnounced}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  )}
+
+  {eligibility.physicalStandards && eligibility.physicalStandards.length > 0 && (
+    <div class="sub-block">
+      <h3>{jp.physicalStandardsTitle}</h3>
+      <div class="table-scroll">
+        <table class="data-table">
+          <tbody>
+            {eligibility.physicalStandards.map((ps) => (
+              <tr>
+                <th scope="row">{ps.item}</th>
+                <td>{ps.value}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  )}
+
+  {eligibility.otherRequirements && eligibility.otherRequirements.length > 0 && (
+    <div class="sub-block">
+      <h3>{jp.otherRequirementsTitle}</h3>
+      <ul class="plain-list">
+        {eligibility.otherRequirements.map((req) => <li>{req}</li>)}
+      </ul>
+    </div>
+  )}
+</section>
+
+<style>
+  .elig-facts {
+    margin: 0;
+    display: grid;
+    gap: var(--space-3);
+  }
+
+  .elig-row {
+    display: grid;
+    gap: 0.2rem;
+    padding: var(--space-3);
+    background-color: var(--color-bg);
+    border: var(--border-ink);
+    border-radius: var(--radius-sm);
+  }
+
+  @media (min-width: 40rem) {
+    .elig-row {
+      grid-template-columns: 13rem 1fr;
+      gap: var(--space-3);
+      align-items: baseline;
+    }
+  }
+
+  .elig-row dt {
+    font-family: var(--font-heading);
+    font-size: var(--text-sm);
+    font-weight: 800;
+    color: var(--color-ink-muted);
+  }
+
+  .elig-row dd {
+    margin: 0;
+  }
+
+  .sub-block {
+    margin-top: var(--space-5);
+  }
+
+  .sub-block h3 {
+    font-size: var(--text-lg);
+    margin-bottom: var(--space-2);
+  }
+
+  .muted-cell {
+    font-size: var(--text-sm);
+    color: var(--color-ink-muted);
+  }
+
+  .plain-list {
+    margin: 0;
+    padding-left: 1.25rem;
+    display: grid;
+    gap: var(--space-2);
+  }
+</style>

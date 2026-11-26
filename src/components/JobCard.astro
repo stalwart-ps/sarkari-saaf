@@ -1,0 +1,219 @@
+---
+import { getTranslations, localePath, type Locale } from '../i18n';
+import { formatIndianDate } from '../lib/dates';
+import { slugifyValue, type EnrichedJob } from '../lib/jobs';
+import CycleBadge from './CycleBadge.astro';
+import StatusBadge from './StatusBadge.astro';
+
+interface Props {
+  item: EnrichedJob;
+  locale?: Locale;
+}
+
+const { item, locale = 'en' } = Astro.props;
+const { entry, status, deadline, isClosingSoon } = item;
+const data = entry.data;
+const t = getTranslations(locale);
+const b = t.browsing;
+
+const daysLeft = deadline.daysUntilDeadline;
+const countdownLabel =
+  isClosingSoon && daysLeft !== null && daysLeft >= 0
+    ? daysLeft === 0
+      ? b.closesToday
+      : daysLeft === 1
+        ? b.oneDayLeft
+        : b.daysLeft.replace('{days}', String(daysLeft))
+    : null;
+
+const vacancyText =
+  data.vacancies != null ? data.vacancies.toLocaleString('en-IN') : t.labels.notAnnounced;
+
+const departmentSlug = slugifyValue(data.department);
+const categorySlugs = data.category.map(slugifyValue).join('|');
+const qualificationList = data.qualification.map((q) => q.toLowerCase()).join('|');
+const isStateSpecific = data.state.trim().toLowerCase() !== 'all india' ? 'true' : 'false';
+---
+
+<article
+  class="card-interactive job-card"
+  data-job-card
+  data-status={status}
+  data-closing-soon={isClosingSoon ? 'true' : 'false'}
+  data-department={departmentSlug}
+  data-categories={categorySlugs}
+  data-qualifications={qualificationList}
+  data-state={data.state.toLowerCase()}
+  data-is-state-specific={isStateSpecific}
+>
+  <div class="job-card-top">
+    <CycleBadge cycle={data.cycle} size="lg" locale={locale} />
+    <div class="job-card-badges">
+      <StatusBadge status={status} locale={locale} />
+      {countdownLabel && <span class="countdown-pill">{countdownLabel}</span>}
+    </div>
+  </div>
+
+  <h3 class="job-card-title">
+    <a href={localePath(`/jobs/${entry.id}`, locale)} class="job-card-link">
+      {data.shortTitle}
+    </a>
+  </h3>
+
+  <p class="job-card-org">{data.organization}</p>
+
+  <dl class="job-card-meta">
+    <div>
+      <dt>{t.labels.lastDate}</dt>
+      <dd>
+        {deadline.applicationEnd ? (
+          <span>
+            <time datetime={deadline.applicationEnd}>
+              {formatIndianDate(deadline.applicationEnd)}
+            </time>
+            {deadline.applicationEndTime && (
+              <span class="deadline-time"> ({deadline.applicationEndTime})</span>
+            )}
+          </span>
+        ) : (
+          <span>{t.labels.notAnnounced}</span>
+        )}
+      </dd>
+    </div>
+    <div>
+      <dt>{t.labels.vacancies}</dt>
+      <dd>{vacancyText}</dd>
+    </div>
+  </dl>
+
+  <div class="job-card-footer">
+    <div class="job-card-chips">
+      {data.qualification.map((q) => <span class="chip">{q}</span>)}
+      <span class="chip">{data.department}</span>
+      {data.state !== 'All India' && <span class="chip">{data.state}</span>}
+    </div>
+
+    <a href={localePath(`/jobs/${entry.id}`, locale)} class="job-card-cta">
+      {b.viewDetails}
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+        <line x1="5" y1="12" x2="19" y2="12" />
+        <polyline points="12 5 19 12 12 19" />
+      </svg>
+    </a>
+  </div>
+</article>
+
+<style>
+  .job-card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    height: 100%;
+  }
+
+  .job-card-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+  }
+
+  .job-card-badges {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem;
+  }
+
+  .countdown-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.2rem 0.5rem;
+    background-color: var(--color-ink);
+    color: var(--color-accent);
+    border: var(--border-ink);
+    border-radius: var(--radius-sm);
+    font-family: var(--font-heading);
+    font-size: var(--text-xs);
+    font-weight: 800;
+    white-space: nowrap;
+  }
+
+  .job-card-title {
+    margin: 0;
+    font-size: var(--text-xl);
+    line-height: 1.22;
+  }
+
+  .job-card-link {
+    color: var(--color-ink);
+    text-decoration: none;
+  }
+
+  .job-card-link:hover {
+    color: var(--color-primary);
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+  }
+
+  .job-card-org {
+    margin: 0;
+    font-size: var(--text-sm);
+    font-weight: 700;
+    color: var(--color-ink-muted);
+  }
+
+  .job-card-meta {
+    margin: 0;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-3);
+    background-color: var(--color-bg);
+    border: var(--border-ink);
+    border-radius: var(--radius-sm);
+  }
+
+  .job-card-meta dt {
+    font-family: var(--font-heading);
+    font-size: var(--text-xs);
+    font-weight: 800;
+    color: var(--color-ink-muted);
+  }
+
+  .job-card-meta dd {
+    margin: 0;
+    font-size: var(--text-sm);
+    font-weight: 700;
+  }
+
+  .deadline-time {
+    font-size: var(--text-xs);
+    font-weight: 500;
+    color: var(--color-ink-muted);
+  }
+
+  .job-card-footer {
+    margin-top: auto;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+
+  .job-card-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+  }
+
+  .job-card-cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    align-self: flex-start;
+    font-family: var(--font-heading);
+    font-size: var(--text-sm);
+    font-weight: 800;
+  }
+</style>

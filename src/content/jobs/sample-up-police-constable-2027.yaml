@@ -1,0 +1,50 @@
+id: sample-up-police-constable-2027
+title: "Sample State Police Constable Recruitment 2027"
+shortTitle: "Sample UP Police Constable 2027"
+cycle: "2027"
+organization: "Sample State Police Recruitment Board"
+department: "Police"
+category: [police, state]
+state: "Uttar Pradesh"
+qualification: ["12th"]
+vacancies: 300
+status: result-out
+summary: "Sample placeholder posting demonstrating a state-level police recruitment whose result is published."
+
+importantDates:
+  - label: "Notification released"
+    type: notification
+    date: 2026-05-20
+  - label: "Online application starts"
+    type: application-start
+    date: 2026-06-01
+  - label: "Last date to apply"
+    type: application-end
+    date: 2026-06-30
+  - label: "Written exam"
+    type: exam
+    date: 2026-09-10
+  - label: "Result declared"
+    type: result
+    date: 2026-11-20
+
+links:
+  - label: "Check final result & cutoff (PDF)"
+    stage: result
+    url: "https://example.gov.in/sample-up-police/2027/result.pdf"
+    lastVerified: 2026-11-25
+  - label: "Original notification (PDF)"
+    stage: notification
+    url: "https://example.gov.in/sample-up-police/2027/notification.pdf"
+    lastVerified: 2026-06-05
+
+eligibility:
+  ageMin: 18
+  ageMax: 22
+  ageAsOn: 2026-07-01
+  education: "Sample requirement: 12th pass from recognized board."
+
+sources:
+  - "https://example.gov.in/sample-up-police/2027/"
+sample: true
+lastReviewed: 2026-11-25

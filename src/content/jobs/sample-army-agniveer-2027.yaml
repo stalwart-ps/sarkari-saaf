@@ -1,0 +1,137 @@
+id: sample-army-agniveer-2027
+title: "Sample Defence Agniveer Recruitment 2027"
+shortTitle: "Sample Army Agniveer 2027"
+cycle: "2027"
+organization: "Sample Indian Army Portal"
+department: "Defence"
+category: [defence]
+state: "All India"
+qualification: ["10th", "12th"]
+vacancies: 100
+vacancyBreakdown:
+  - post: "Sample General Duty"
+    count: 60
+  - post: "Sample Technical"
+    count: 40
+status: open
+summary: "Sample placeholder posting demonstrating an open 2027 defence recruitment cycle with a linked 2026 cycle."
+summary_hi: "यह 2027 रक्षा भर्ती चक्र के लिए एक नमूना प्रविष्टि है।"
+
+importantDates:
+  - label: "Notification released"
+    type: notification
+    date: 2026-11-05
+  - label: "Online application starts"
+    type: application-start
+    date: 2026-11-10
+  - label: "Last date to apply"
+    type: application-end
+    date: 2026-12-20
+    time: "17:00 IST"
+  - label: "Correction window"
+    type: correction
+    start: 2026-12-22
+    end: 2026-12-25
+  - label: "Admit card"
+    type: admit-card
+    date: null
+    note: "Sample placeholder: expected early 2027"
+  - label: "Exam date"
+    type: exam
+    date: null
+  - label: "Result"
+    type: result
+    date: null
+
+links:
+  - label: "Official notification (PDF)"
+    stage: notification
+    url: "https://example.gov.in/sample-army/2027/notification.pdf"
+    lastVerified: 2026-11-25
+    note: "Sample 2027 PDF link; do not confuse with the 2026 sample."
+  - label: "Apply online / new registration"
+    stage: apply
+    url: "https://example.gov.in/sample-army/2027/apply"
+    lastVerified: 2026-11-25
+  - label: "Login to existing application / edit form"
+    stage: login
+    url: "https://example.gov.in/sample-army/2027/login"
+    lastVerified: 2026-11-25
+
+fees:
+  - category: "All Categories (Sample)"
+    amount: 100
+paymentModes: ["UPI", "Debit card", "Net banking"]
+
+eligibility:
+  ageMin: 17.5
+  ageMax: 21
+  ageAsOn: 2027-10-01
+  dobMin: 2006-10-01
+  dobMax: 2010-04-01
+  ageRelaxation:
+    - category: "OBC"
+      years: 0
+  education: "Sample requirement: 10th pass with 45% aggregate."
+  nationality: "Sample requirement: Indian citizen."
+  physicalStandards:
+    - item: "Height (sample)"
+      value: "170 cm (placeholder)"
+
+selectionProcess:
+  - "Online Computer-Based Test (Sample)"
+  - "Physical Fitness & Measurement Test (Sample)"
+  - "Medical Examination (Sample)"
+
+examPattern:
+  sections:
+    - section: "General Knowledge"
+      questions: 15
+      marks: 30
+    - section: "Mathematics"
+      questions: 15
+      marks: 30
+  duration: "60 minutes"
+  negativeMarking: "0.5 marks per wrong answer"
+
+syllabus:
+  - subject: "General Knowledge"
+    topics: ["Current affairs", "History", "Geography"]
+  - subject: "Mathematics"
+    topics: ["Number system", "Percentages", "Mensuration"]
+syllabusPdf: "https://example.gov.in/sample-army/2027/syllabus.pdf"
+
+documentsChecklist:
+  - "10th marksheet"
+  - "Photo ID proof"
+  - "Domicile certificate"
+
+uploadSpecs:
+  - item: "Photograph"
+    format: "JPG"
+    size: "10–20 KB"
+    dimensions: "3.5 cm x 4.5 cm"
+  - item: "Signature"
+    format: "JPG"
+    size: "5–10 KB"
+
+commonMistakes:
+  - "Sample warning: do not open the 2026 login portal for the 2027 cycle."
+
+helpline:
+  phone: "000-0000000 (Sample)"
+  email: "helpdesk@example.gov.in"
+
+faqs:
+  - q: "Is this real recruitment data?"
+    a: "No, this is placeholder sample data on example.gov.in for development."
+
+relatedCycles: [sample-army-agniveer-2026]
+updates:
+  - date: 2026-11-25
+    text: "Sample posting created for Phase 1."
+
+sources:
+  - "https://example.gov.in/sample-army/2027/"
+sample: true
+lastReviewed: 2026-11-25

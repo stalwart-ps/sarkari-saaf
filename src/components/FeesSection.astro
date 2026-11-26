@@ -1,0 +1,89 @@
+---
+import { getTranslations, type Locale } from '../i18n';
+import type { JobPosting } from '../lib/jobSchema';
+
+interface Props {
+  fees?: JobPosting['fees'];
+  paymentModes?: JobPosting['paymentModes'];
+  locale?: Locale;
+}
+
+const { fees, paymentModes, locale = 'en' } = Astro.props;
+const hasFees = Boolean(fees && fees.length > 0);
+const hasModes = Boolean(paymentModes && paymentModes.length > 0);
+if (!hasFees && !hasModes) return;
+
+const t = getTranslations(locale);
+const jp = t.jobPage;
+---
+
+<section id="application-fee" class="job-section card" aria-labelledby="heading-fees">
+  <h2 id="heading-fees">{jp.feesTitle}</h2>
+
+  {hasFees && fees && (
+    <div class="table-scroll">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th scope="col">{jp.categoryLabel}</th>
+            <th scope="col">{jp.feeAmount}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {fees.map((item) => (
+            <tr>
+              <td>
+                <strong>{item.category}</strong>
+                {item.note && <div class="fee-note">{item.note}</div>}
+              </td>
+              <td>
+                {item.amount == null
+                  ? t.labels.notAnnounced
+                  : item.amount === 0
+                    ? jp.feeExempt
+                    : `₹${item.amount.toLocaleString('en-IN')}`}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )}
+
+  {hasModes && paymentModes && (
+    <div class="payment-modes">
+      <span class="modes-label">{jp.paymentModes}:</span>
+      <div class="modes-chips">
+        {paymentModes.map((mode) => <span class="chip">{mode}</span>)}
+      </div>
+    </div>
+  )}
+</section>
+
+<style>
+  .fee-note {
+    font-size: var(--text-sm);
+    color: var(--color-ink-muted);
+    margin-top: 0.15rem;
+  }
+
+  .payment-modes {
+    margin-top: var(--space-4);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .modes-label {
+    font-family: var(--font-heading);
+    font-size: var(--text-sm);
+    font-weight: 800;
+  }
+
+  .modes-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+  }
+</style>

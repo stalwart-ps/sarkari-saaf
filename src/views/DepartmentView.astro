@@ -1,0 +1,159 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Filters from '../components/Filters.astro';
+import JobCard from '../components/JobCard.astro';
+import { getTranslations, localePath, type Locale } from '../i18n';
+import { getTodayIST } from '../lib/dates';
+import {
+  enrichJobs,
+  getFilterChoices,
+  matchesDepartmentSlug,
+  STATUS_DISPLAY_ORDER,
+  type JobEntry,
+} from '../lib/jobs';
+
+interface Props {
+  departmentLabel: string;
+  departmentSlug: string;
+  allJobs: JobEntry[];
+  locale?: Locale;
+}
+
+const { departmentLabel, departmentSlug, allJobs, locale = 'en' } = Astro.props;
+const t = getTranslations(locale);
+const b = t.browsing;
+const displayLabel = b.departmentLabels[departmentSlug] ?? departmentLabel;
+
+const todayIst = getTodayIST();
+const deptJobs = allJobs.filter((job) => matchesDepartmentSlug(job.data, departmentSlug));
+const enriched = enrichJobs(deptJobs, todayIst);
+const filterChoices = getFilterChoices(deptJobs);
+
+const grouped = STATUS_DISPLAY_ORDER.map((status) => ({
+  status,
+  title: t.statuses[status],
+  items: enriched.filter((item) => item.status === status),
+})).filter((group) => group.items.length > 0);
+---
+
+<BaseLayout
+  title={displayLabel}
+  description={`Verified official recruitment postings and cycles for ${displayLabel}.`}
+  locale={locale}
+>
+  <div class="container dept-page">
+    <header class="card dept-header">
+      <div class="dept-header-top">
+        <h1>{displayLabel}</h1>
+        <span class="chip">
+          {enriched.length === 1
+            ? b.postingsCountSingle
+            : b.postingsCountPlural.replace('{count}', String(enriched.length))}
+        </span>
+      </div>
+      <a href={localePath('/', locale)} class="back-link">{b.allDepartmentsLink}</a>
+    </header>
+
+    {enriched.length > 0 ? (
+      <div class="dept-directory" data-filter-scope>
+        <Filters
+          departments={filterChoices.departments}
+          qualifications={filterChoices.qualifications}
+          states={filterChoices.states}
+          totalCount={enriched.length}
+          showDepartmentFilter={false}
+          locale={locale}
+        />
+
+        <div class="card empty-filter-box" data-filter-empty hidden>
+          <p>{b.noMatchingJobs}</p>
+          <button type="button" class="btn btn-primary" data-filter-empty-reset>
+            {b.filterReset}
+          </button>
+        </div>
+
+        <div class="status-groups">
+          {grouped.map((group) => (
+            <section
+              class="dept-group"
+              aria-labelledby={`dept-status-${group.status}`}
+              data-filter-group={group.status}
+            >
+              <h2 id={`dept-status-${group.status}`}>{group.title}</h2>
+              <div class="jobs-grid">
+                {group.items.map((item) => <JobCard item={item} locale={locale} />)}
+              </div>
+            </section>
+          ))}
+        </div>
+      </div>
+    ) : (
+      <section class="card dept-empty">
+        <p>{b.departmentEmpty}</p>
+        <a href={localePath('/', locale)} class="btn btn-primary">{b.allDepartmentsLink}</a>
+      </section>
+    )}
+  </div>
+</BaseLayout>
+
+<style>
+  .dept-page {
+    padding-block: var(--space-5);
+    display: grid;
+    gap: var(--space-5);
+  }
+
+  .dept-header {
+    display: grid;
+    gap: var(--space-2);
+  }
+
+  .dept-header-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+  }
+
+  .dept-header h1 {
+    margin: 0;
+  }
+
+  .back-link {
+    font-family: var(--font-heading);
+    font-weight: 800;
+    font-size: var(--text-sm);
+    align-self: flex-start;
+  }
+
+  .dept-directory,
+  .status-groups {
+    display: grid;
+    gap: var(--space-5);
+  }
+
+  .dept-group h2 {
+    margin-bottom: var(--space-3);
+  }
+
+  .jobs-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(19rem, 1fr));
+    gap: var(--space-4);
+  }
+
+  .empty-filter-box,
+  .dept-empty {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+  }
+
+  .empty-filter-box p,
+  .dept-empty p {
+    margin: 0;
+    font-weight: 600;
+  }
+</style>

@@ -1,0 +1,344 @@
+---
+import { getTranslations, type Locale } from '../i18n';
+import type { JobPosting } from '../lib/jobSchema';
+
+interface Props {
+  eligibility: NonNullable<JobPosting['eligibility']>;
+  qualifications: string[];
+  locale?: Locale;
+}
+
+const { eligibility, qualifications, locale = 'en' } = Astro.props;
+const t = getTranslations(locale);
+const jp = t.jobPage;
+
+const hasCheckableCriteria = Boolean(
+  eligibility.dobMin ||
+    eligibility.dobMax ||
+    (eligibility.ageAsOn && (eligibility.ageMin != null || eligibility.ageMax != null)) ||
+    eligibility.postOverrides?.some(
+      (po) => po.dobMin || po.dobMax || (eligibility.ageAsOn && (po.ageMin != null || po.ageMax != null)),
+    ),
+);
+
+if (!hasCheckableCriteria) return;
+
+const relaxations = eligibility.ageRelaxation ?? [];
+const postOverrides = eligibility.postOverrides ?? [];
+const configPayload = JSON.stringify({
+  eligibility,
+  qualifications,
+});
+---
+
+<section
+  id="eligibility-checker"
+  class="job-section card-muted checker-card"
+  aria-labelledby="heading-checker"
+  data-eligibility-checker
+  data-config={configPayload}
+>
+  <div class="checker-head">
+    <h2 id="heading-checker">{jp.checkerTitle}</h2>
+    <p class="checker-note">{jp.checkerGuideNote}</p>
+  </div>
+
+  <noscript>
+    <p class="checker-nojs">{jp.checkerNoJs}</p>
+  </noscript>
+
+  <form class="checker-form" data-checker-form hidden>
+    <div class="checker-grid">
+      {postOverrides.length > 0 && (
+        <label class="field">
+          <span class="field-label">{jp.checkerPostLabel}</span>
+          <select class="select" name="postIndex">
+            <option value="-1">{jp.checkerDefaultPost}</option>
+            {postOverrides.map((po, idx) => (
+              <option value={String(idx)}>{po.post}</option>
+            ))}
+          </select>
+        </label>
+      )}
+
+      <label class="field">
+        <span class="field-label">{jp.checkerDobLabel}</span>
+        <input type="date" class="input" name="dob" autocomplete="bday" required />
+      </label>
+
+      <label class="field">
+        <span class="field-label">{jp.checkerCategoryLabel}</span>
+        <select class="select" name="category">
+          <option value="">{jp.checkerGeneralCategory}</option>
+          {relaxations.map((r) => (
+            <option value={r.category}>
+              {r.category} ({r.years > 0 ? `+${r.years} ${jp.yearsSuffix}` : `0 ${jp.yearsSuffix}`})
+            </option>
+          ))}
+        </select>
+      </label>
+
+      <label class="field">
+        <span class="field-label">{jp.checkerQualLabel}</span>
+        <select class="select" name="qualification">
+          {qualifications.map((q) => (
+            <option value={q}>{q}</option>
+          ))}
+          <option value="__other__">{jp.checkerQualOther}</option>
+        </select>
+      </label>
+    </div>
+
+    <div class="checker-actions">
+      <button type="submit" class="btn btn-primary">{jp.checkerSubmit}</button>
+    </div>
+  </form>
+
+  <div class="checker-result" data-checker-result aria-live="polite" hidden></div>
+</section>
+
+<script>
+  import { evaluateAgeEligibility, type EligibilityData } from '../lib/age';
+  import { formatIndianDate } from '../lib/dates';
+
+  interface CheckerConfig {
+    eligibility: EligibilityData;
+    qualifications: string[];
+  }
+
+  document.querySelectorAll<HTMLElement>('[data-eligibility-checker]').forEach((root) => {
+    const form = root.querySelector<HTMLFormElement>('[data-checker-form]');
+    const resultBox = root.querySelector<HTMLElement>('[data-checker-result]');
+    if (!form || !resultBox) return;
+
+    let config: CheckerConfig;
+    try {
+      config = JSON.parse(root.dataset.config ?? '{}') as CheckerConfig;
+    } catch {
+      return;
+    }
+
+    form.hidden = false;
+
+    const renderResult = () => {
+      const formData = new FormData(form);
+      const dob = String(formData.get('dob') ?? '').trim();
+      const category = String(formData.get('category') ?? '');
+      const qual = String(formData.get('qualification') ?? '');
+      const postRaw = formData.get('postIndex');
+      const postIndex = postRaw !== null ? Number(postRaw) : -1;
+
+      if (!dob) {
+        resultBox.hidden = true;
+        return;
+      }
+
+      const evaluation = evaluateAgeEligibility({
+        dob,
+        eligibility: config.eligibility,
+        relaxationCategory: category || undefined,
+        postIndex: postIndex >= 0 ? postIndex : null,
+      });
+
+      const ageSummary = evaluation.ageOnCutoff
+        ? `${evaluation.ageOnCutoff.years} years, ${evaluation.ageOnCutoff.months} months, ${evaluation.ageOnCutoff.days} days on ${formatIndianDate(evaluation.ageAsOn)}`
+        : null;
+
+      let headline = '';
+      let detail = '';
+      let stateClass = 'result-neutral';
+
+      if (evaluation.status === 'eligible') {
+        stateClass = 'result-ok';
+        headline = 'Eligible by age';
+        detail = ageSummary ? `Your age is ${ageSummary}.` : 'Your date of birth falls within the allowed cutoff.';
+      } else if (evaluation.status === 'ineligible') {
+        stateClass = 'result-no';
+        headline = 'Not eligible by age';
+        if (ageSummary) {
+          detail = `You are ${ageSummary}.`;
+        } else if (evaluation.reasonCode === 'below-dob-min' && evaluation.effectiveDobMin) {
+          detail = `Earliest allowed DOB is ${formatIndianDate(evaluation.effectiveDobMin)}.`;
+        } else if (evaluation.reasonCode === 'above-dob-max' && evaluation.effectiveDobMax) {
+          detail = `Latest allowed DOB is ${formatIndianDate(evaluation.effectiveDobMax)}.`;
+        }
+      } else if (evaluation.reasonCode === 'dob-after-cutoff') {
+        stateClass = 'result-no';
+        headline = 'Invalid date of birth';
+        detail = `Date of birth cannot be after cutoff date (${formatIndianDate(evaluation.ageAsOn)}).`;
+      } else if (evaluation.reasonCode === 'no-criteria') {
+        stateClass = 'result-neutral';
+        headline = 'Cutoff date not announced yet';
+        detail = 'Age eligibility cannot be verified automatically until the official cutoff date is announced.';
+      } else {
+        stateClass = 'result-no';
+        headline = 'Invalid date of birth';
+        detail = 'Please enter a valid calendar date.';
+      }
+
+      const notes: string[] = [];
+      if (evaluation.postLabel) {
+        notes.push(`Checked for post: ${evaluation.postLabel}`);
+      }
+      if (evaluation.relaxationYears > 0) {
+        notes.push(`Includes +${evaluation.relaxationYears} years category relaxation.`);
+      }
+      if (evaluation.effectiveDobMin || evaluation.effectiveDobMax) {
+        const minStr = evaluation.effectiveDobMin ? formatIndianDate(evaluation.effectiveDobMin) : 'any';
+        const maxStr = evaluation.effectiveDobMax ? formatIndianDate(evaluation.effectiveDobMax) : 'any';
+        notes.push(`Allowed DOB window: ${minStr} to ${maxStr}.`);
+      } else if (evaluation.effectiveAgeMin != null || evaluation.effectiveAgeMax != null) {
+        const minAge = evaluation.effectiveAgeMin ?? 'no min';
+        const maxAge = evaluation.effectiveAgeMax ?? 'no max';
+        notes.push(`Allowed age limit: ${minAge} to ${maxAge} years.`);
+      }
+
+      if (qual === '__other__') {
+        notes.push(
+          `Qualification check: selected "Other / Below listed". Required: ${evaluation.educationRequirement ?? config.qualifications.join(', ')}.`,
+        );
+      } else if (evaluation.educationRequirement) {
+        notes.push(`Education requirement: ${evaluation.educationRequirement}`);
+      }
+
+      resultBox.className = `checker-result ${stateClass}`;
+      resultBox.hidden = false;
+      resultBox.replaceChildren();
+
+      const h = document.createElement('p');
+      h.className = 'result-headline';
+      h.textContent = headline;
+      resultBox.appendChild(h);
+
+      if (detail) {
+        const d = document.createElement('p');
+        d.className = 'result-detail';
+        d.textContent = detail;
+        resultBox.appendChild(d);
+      }
+
+      if (notes.length > 0) {
+        const ul = document.createElement('ul');
+        ul.className = 'result-notes';
+        for (const note of notes) {
+          const li = document.createElement('li');
+          li.textContent = note;
+          ul.appendChild(li);
+        }
+        resultBox.appendChild(ul);
+      }
+
+      const guide = document.createElement('p');
+      guide.className = 'result-guide';
+      guide.textContent = 'Guide only — confirm final eligibility in the official notification.';
+      resultBox.appendChild(guide);
+    };
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      renderResult();
+    });
+
+    form.addEventListener('change', () => {
+      const dobInput = form.querySelector<HTMLInputElement>('input[name="dob"]');
+      if (dobInput?.value) {
+        renderResult();
+      }
+    });
+  });
+</script>
+
+<style>
+  .checker-card {
+    background-color: var(--color-surface-muted);
+  }
+
+  .checker-head h2 {
+    margin-bottom: var(--space-1);
+  }
+
+  .checker-note {
+    font-size: var(--text-sm);
+    color: var(--color-ink-muted);
+    margin-bottom: var(--space-4);
+  }
+
+  .checker-nojs {
+    background-color: var(--color-surface);
+    border: var(--border-ink);
+    padding: var(--space-3);
+    margin-bottom: 0;
+    font-size: var(--text-sm);
+  }
+
+  .checker-grid {
+    display: grid;
+    gap: var(--space-3);
+  }
+
+  @media (min-width: 44rem) {
+    .checker-grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+
+  .field {
+    display: grid;
+    gap: 0.35rem;
+  }
+
+  .field-label {
+    font-family: var(--font-heading);
+    font-size: var(--text-sm);
+    font-weight: 800;
+  }
+
+  .checker-actions {
+    margin-top: var(--space-4);
+  }
+
+  .checker-result {
+    margin-top: var(--space-4);
+    padding: var(--space-4);
+    border: var(--border-ink);
+    border-radius: var(--radius-sm);
+    background-color: var(--color-surface);
+  }
+
+  .checker-result.result-ok {
+    border-left: 8px solid var(--color-status-open);
+  }
+
+  .checker-result.result-no {
+    border-left: 8px solid var(--color-status-closed);
+  }
+
+  .checker-result.result-neutral {
+    border-left: 8px solid var(--color-accent);
+  }
+
+  :global(.checker-result .result-headline) {
+    font-family: var(--font-heading);
+    font-size: var(--text-lg);
+    font-weight: 800;
+    margin-bottom: var(--space-1);
+  }
+
+  :global(.checker-result .result-detail) {
+    font-weight: 700;
+    margin-bottom: var(--space-2);
+  }
+
+  :global(.checker-result .result-notes) {
+    margin: 0 0 var(--space-2);
+    padding-left: 1.25rem;
+    font-size: var(--text-sm);
+  }
+
+  :global(.checker-result .result-guide) {
+    margin: 0;
+    font-size: var(--text-xs);
+    color: var(--color-ink-muted);
+    font-weight: 700;
+  }
+</style>

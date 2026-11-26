@@ -1,0 +1,46 @@
+id: sample-army-agniveer-2026
+title: "Sample Defence Agniveer Recruitment 2026"
+shortTitle: "Sample Army Agniveer 2026"
+cycle: "2026"
+organization: "Sample Indian Army Portal"
+department: "Defence"
+category: [defence]
+state: "All India"
+qualification: ["10th", "12th"]
+vacancies: 100
+status: closed
+summary: "Sample placeholder posting for the previous 2026 cycle, closed and linked from the 2027 sample."
+
+importantDates:
+  - label: "Notification released"
+    type: notification
+    date: 2026-02-01
+  - label: "Online application starts"
+    type: application-start
+    date: 2026-02-10
+  - label: "Last date to apply"
+    type: application-end
+    date: 2026-03-15
+  - label: "Exam date"
+    type: exam
+    date: 2026-05-10
+  - label: "Result"
+    type: result
+    date: 2026-07-01
+
+links:
+  - label: "2026 Notification archive (PDF)"
+    stage: notification
+    url: "https://example.gov.in/sample-army/2026/notification.pdf"
+    lastVerified: 2026-07-05
+    note: "Archived 2026 cycle link."
+  - label: "2026 Final Result"
+    stage: result
+    url: "https://example.gov.in/sample-army/2026/result"
+    lastVerified: 2026-07-05
+
+relatedCycles: [sample-army-agniveer-2027]
+sources:
+  - "https://example.gov.in/sample-army/2026/"
+sample: true
+lastReviewed: 2026-07-05
