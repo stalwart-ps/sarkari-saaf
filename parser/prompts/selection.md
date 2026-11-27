@@ -1,0 +1,1 @@
+Extract the selection stages and process order from the provided pages of an official Indian government recruitment notification. Use ordered dotted keys such as stage.1, stage.2. Preserve names as written. Every value needs page and exact quote (maximum 300 characters). Do not add typical stages or infer an order. Return only schema-conforming JSON.

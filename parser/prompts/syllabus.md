@@ -1,0 +1,1 @@
+Extract syllabus subjects and topics from the provided pages of an official Indian government recruitment notification. Use dotted keys such as subject.mathematics.topic.1. Preserve topic text as written. Every value needs page and exact quote (maximum 300 characters). Do not add common or expected topics. Return only schema-conforming JSON.

@@ -1,3 +1,5 @@
+import domains from '../../shared/allowed-domains.json' with { type: 'json' };
+
 /**
  * Official domain allowlist for Sarkari Saaf.
  *
@@ -8,19 +10,8 @@
  * when sample mode (`PUBLIC_INCLUDE_SAMPLES=true`) is active.
  */
 
-export const ALLOWED_DOMAIN_SUFFIXES: readonly string[] = [
-  '.gov.in',
-  '.nic.in',
-];
+export const ALLOWED_DOMAIN_SUFFIXES: readonly string[] = domains.suffixes;
 
-export const ALLOWED_EXPLICIT_DOMAINS: readonly string[] = [
-  'joinindianarmy.nic.in',
-  'ssc.gov.in',
-  'upsc.gov.in',
-  'rrbcdg.gov.in',
-  'ibps.in',
-];
+export const ALLOWED_EXPLICIT_DOMAINS: readonly string[] = domains.explicit;
 
-export const SAMPLE_ONLY_DOMAINS: readonly string[] = [
-  'example.gov.in',
-];
+export const SAMPLE_ONLY_DOMAINS: readonly string[] = domains.sampleOnly;

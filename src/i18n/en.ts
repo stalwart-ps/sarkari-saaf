@@ -166,6 +166,10 @@ export interface TranslationDict {
     filterStatus: string;
     filterDepartment: string;
     filterQualification: string;
+    sortQualification: string;
+    sortDefault: string;
+    sortQualificationAsc: string;
+    sortQualificationDesc: string;
     filterState: string;
     filterAll: string;
     filterApply: string;
@@ -379,6 +383,10 @@ export const en: TranslationDict = {
     filterStatus: 'Status',
     filterDepartment: 'Department / Category',
     filterQualification: 'Qualification',
+    sortQualification: 'Sort by qualification',
+    sortDefault: 'Default order',
+    sortQualificationAsc: 'Lowest qualification first',
+    sortQualificationDesc: 'Highest qualification first',
     filterState: 'State / Scope',
     filterAll: 'All',
     filterApply: 'Apply filters',

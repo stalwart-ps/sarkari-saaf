@@ -1,0 +1,1 @@
+Extract required documents and upload specifications (photograph, signature, format, size, dimensions, pixels) from the provided pages. Use dotted keys such as document.1, upload.photograph.format, upload.photograph.size. Preserve units and wording. Every value needs page and exact quote (maximum 300 characters). Do not infer requirements. Return only schema-conforming JSON.

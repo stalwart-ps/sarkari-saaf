@@ -1,0 +1,7 @@
+# Add only a manually verified HTTPS official listing page; the watcher also checks redirects
+# and every discovered PDF against ../shared/allowed-domains.json.
+# Example structure (replace values only after verification; no source is configured):
+# sources:
+#   - name: Verified department notice index
+#     url: https://<verified-host-from-allowlist>/<listing-path>
+sources: []

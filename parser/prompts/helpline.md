@@ -1,0 +1,1 @@
+Extract helpline details explicitly printed in the provided pages: phone numbers, email addresses, office hours, or contact instructions. Every value needs page and exact quote (maximum 300 characters). Do not guess contact details. Return null for absent facts. Return only schema-conforming JSON.

@@ -1,0 +1,13 @@
+classification:
+  document_type: new_notification
+  organization: Example Public Service Board
+  recruitment_name: Junior Records Assistant
+  cycle: '2027'
+  advertisement_number: EX-27/04
+groups:
+  dates:
+    application_start: '2027-03-15'
+    application_end: '2027-03-30'
+  fees:
+    fee.general: 100
+    fee.sc_st: 0

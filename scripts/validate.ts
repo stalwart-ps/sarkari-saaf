@@ -121,6 +121,7 @@ function main(): void {
   const rootDir = process.cwd();
   const jobsDir = path.join(rootDir, 'src', 'content', 'jobs');
   const includeSamples = process.env.PUBLIC_INCLUDE_SAMPLES === 'true';
+  const draftFile = process.env.SARKARI_SAAF_VALIDATE_FILE;
 
   if (!fs.existsSync(jobsDir)) {
     console.error(`Jobs directory not found: ${jobsDir}`);
@@ -128,11 +129,10 @@ function main(): void {
   }
 
   const allEntries = fs.readdirSync(jobsDir, { withFileTypes: true });
-  const badExt = allEntries.filter((e) => e.isFile() && e.name.endsWith('.yml'));
-  const yamlFiles = allEntries
-    .filter((e) => e.isFile() && e.name.endsWith('.yaml'))
-    .map((e) => e.name)
-    .sort();
+  const badExt = draftFile ? [] : allEntries.filter((e) => e.isFile() && e.name.endsWith('.yml'));
+  const yamlFiles = draftFile
+    ? [path.resolve(draftFile)]
+    : allEntries.filter((e) => e.isFile() && e.name.endsWith('.yaml')).map((e) => e.name).sort();
 
   const errors: ValidationError[] = [];
 
@@ -147,8 +147,9 @@ function main(): void {
   const seenIds = new Set<string>();
 
   for (const fileName of yamlFiles) {
-    const filePath = path.join(jobsDir, fileName);
-    const expectedId = fileName.replace(/\.yaml$/, '');
+    const filePath = draftFile ? fileName : path.join(jobsDir, fileName);
+    const displayName = path.basename(fileName);
+    const expectedId = displayName.replace(/\.yaml$/, '');
     const raw = fs.readFileSync(filePath, 'utf-8');
 
     let parsedRaw: unknown;
@@ -156,7 +157,7 @@ function main(): void {
       parsedRaw = parseYamlFile(raw);
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
-      errors.push({ file: fileName, message: `YAML parse error: ${msg}` });
+      errors.push({ file: displayName, message: `YAML parse error: ${msg}` });
       continue;
     }
 
@@ -165,7 +166,7 @@ function main(): void {
       for (const issue of result.error.issues) {
         const pathStr = issue.path.length > 0 ? issue.path.join('.') : '<root>';
         errors.push({
-          file: fileName,
+          file: displayName,
           message: `Schema error at "${pathStr}": ${issue.message}`,
         });
       }
@@ -176,21 +177,21 @@ function main(): void {
 
     if (job.id !== expectedId) {
       errors.push({
-        file: fileName,
+        file: displayName,
         message: `Field "id" ("${job.id}") does not match filename ("${expectedId}")`,
       });
     }
 
     if (seenIds.has(job.id)) {
       errors.push({
-        file: fileName,
+        file: displayName,
         message: `Duplicate job id "${job.id}"`,
       });
     } else {
       seenIds.add(job.id);
     }
 
-    checkDateOrdering(fileName, job, errors);
+    checkDateOrdering(displayName, job, errors);
 
     // Domain allowlist checks:
     // - Production postings (`sample: false`) NEVER allow `example.gov.in`.
@@ -202,29 +203,31 @@ function main(): void {
         const check = isAllowedUrl(url, { allowSampleDomains });
         if (!check.allowed) {
           errors.push({
-            file: fileName,
+            file: displayName,
             message: `Disallowed URL in ${field}: "${url}" (${check.reason})`,
           });
         }
       }
     }
 
-    parsedJobs.set(job.id, { file: fileName, data: job });
+    parsedJobs.set(job.id, { file: displayName, data: job });
   }
 
   // Verify relatedCycles references
-  for (const [id, { file, data }] of parsedJobs.entries()) {
-    for (const relatedId of data.relatedCycles ?? []) {
-      if (relatedId === id) {
-        errors.push({
-          file,
-          message: `relatedCycles cannot reference itself ("${relatedId}")`,
-        });
-      } else if (!parsedJobs.has(relatedId)) {
-        errors.push({
-          file,
-          message: `relatedCycles references missing posting "${relatedId}"`,
-        });
+  if (!draftFile) {
+    for (const [id, { file, data }] of parsedJobs.entries()) {
+      for (const relatedId of data.relatedCycles ?? []) {
+        if (relatedId === id) {
+          errors.push({
+            file,
+            message: `relatedCycles cannot reference itself ("${relatedId}")`,
+          });
+        } else if (!parsedJobs.has(relatedId)) {
+          errors.push({
+            file,
+            message: `relatedCycles references missing posting "${relatedId}"`,
+          });
+        }
       }
     }
   }

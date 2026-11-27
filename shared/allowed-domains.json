@@ -1,0 +1,5 @@
+{
+  "suffixes": [".gov.in", ".nic.in"],
+  "explicit": ["joinindianarmy.nic.in", "ssc.gov.in", "upsc.gov.in", "rrbcdg.gov.in", "ibps.in"],
+  "sampleOnly": ["example.gov.in"]
+}

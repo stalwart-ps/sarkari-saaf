@@ -5,14 +5,16 @@
   "private": true,
   "scripts": {
     "dev": "astro dev",
-    "validate": "node scripts/validate.ts",
+    "validate": "node scripts/export-schema.ts && node scripts/validate.ts",
     "prebuild": "npm run validate",
     "build": "astro build && pagefind --site dist",
     "preview": "astro preview",
     "astro": "astro",
     "test": "vitest run",
     "new-job": "node scripts/new-job.ts",
-    "check-links": "node scripts/check-links.ts"
+    "check-links": "node scripts/check-links.ts",
+    "export-schema": "node scripts/export-schema.ts",
+    "parse": "cd parser && uv run parse"
   },
   "dependencies": {
     "astro": "7.4.1"

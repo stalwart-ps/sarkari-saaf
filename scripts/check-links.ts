@@ -165,17 +165,19 @@ async function checkUrlWithRetries(
   };
 }
 
-function loadTargetJobs(jobsDir: string, includeSamples: boolean, filterId?: string): JobPosting[] {
-  const files = fs
-    .readdirSync(jobsDir, { withFileTypes: true })
-    .filter((e) => e.isFile() && e.name.endsWith('.yaml'))
-    .map((e) => e.name)
-    .sort();
+function loadTargetJobs(jobsDir: string, includeSamples: boolean, filterId?: string, targetFile?: string): JobPosting[] {
+  const files = targetFile
+    ? [path.resolve(targetFile)]
+    : fs.readdirSync(jobsDir, { withFileTypes: true })
+        .filter((e) => e.isFile() && e.name.endsWith('.yaml'))
+        .map((e) => path.join(jobsDir, e.name))
+        .sort();
 
   const jobs: JobPosting[] = [];
 
-  for (const fileName of files) {
-    const raw = fs.readFileSync(path.join(jobsDir, fileName), 'utf-8');
+  for (const filePath of files) {
+    const fileName = path.basename(filePath);
+    const raw = fs.readFileSync(filePath, 'utf-8');
     const parsed = jobSchema.safeParse(parseYamlFile(raw));
     if (!parsed.success) {
       throw new Error(`Invalid YAML schema in ${fileName}; run \`npm run validate\` first.`);
@@ -199,8 +201,9 @@ async function main(): Promise<void> {
   const jobsDir = path.join(rootDir, 'src', 'content', 'jobs');
   const reportsDir = path.join(rootDir, 'reports');
   const includeSamples = process.env.PUBLIC_INCLUDE_SAMPLES === 'true';
+  const targetFile = process.env.SARKARI_SAAF_LINK_CHECK_FILE;
 
-  const jobs = loadTargetJobs(jobsDir, includeSamples, filterId);
+  const jobs = loadTargetJobs(jobsDir, includeSamples, filterId, targetFile);
 
   interface WorkItem {
     job: JobPosting;

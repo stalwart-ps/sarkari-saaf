@@ -2,6 +2,13 @@ node_modules/
 dist/
 .astro/
 reports/
+parser/inbox/
+parser/data/
+parser/drafts/
+parser/eval/results/
 .env
 .env.*
 !.env.example
+
+parser/**/__pycache__/
+parser/**/*.py[cod]

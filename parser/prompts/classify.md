@@ -1,0 +1,3 @@
+Classify this official Indian government recruitment document. Use only the supplied pages. Choose exactly one document type: new_notification, corrigendum (including date extension, vacancy revision, or correction), admit_card_notice, answer_key_notice, result_notice, or other.
+
+Extract organization, recruitment name, cycle/year, and advertisement number only when explicitly present. Every non-null value must include page number and an exact short quote copied from that page (maximum 300 characters). If a value or evidence is absent, return null for its value/raw/evidence. Never infer a year from context or general knowledge. Return only schema-conforming JSON.

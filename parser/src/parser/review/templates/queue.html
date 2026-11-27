@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Draft review · Sarkari Saaf</title>
+  <link rel="stylesheet" href="/assets/review.css">
+</head>
+<body>
+  <header class="site-head"><a href="/">Sarkari Saaf <span>Local parser review</span></a><p>Private to this computer · Nothing publishes without your action</p></header>
+  <main class="wrap">
+    <div class="page-title"><div><p class="eyebrow">PHASE 6.4 · REVIEW QUEUE</p><h1>Drafts to review</h1></div><strong class="count-box">{{ total }} queued</strong></div>
+    {% if drafts %}
+      <section class="queue-list" aria-label="Draft queue">
+        {% for draft in drafts %}
+          <a class="queue-card" href="/draft/{{ draft.id }}">
+            <div><span class="kind">{{ 'PUBLISHED' if draft.published else draft.kind|replace('_', ' ')|upper }}</span><h2>{{ draft.title }}</h2><code>{{ draft.id }}</code></div>
+            <div class="counts"><span class="verified">{{ draft.counts.verified }} verified</span><span class="review">{{ draft.counts.needs_review }} needs review</span><span>{{ draft.counts.missing }} missing</span></div>
+            <span class="arrow" aria-hidden="true">→</span>
+          </a>
+        {% endfor %}
+      </section>
+    {% else %}
+      <section class="empty-state"><h2>No draft reports yet</h2><p>Run a notification through the parser. Its draft and evidence report will appear here.</p></section>
+    {% endif %}
+    <p class="disclaimer">Unofficial guide. Not affiliated with any government body. Always confirm information on the official website.</p>
+  </main>
+</body>
+</html>

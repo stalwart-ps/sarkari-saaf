@@ -1,0 +1,7 @@
+classification:
+  document_type: new_notification
+  organization: Example Public Service Board
+groups:
+  dates:
+    application_start: '2027-05-01'
+    application_end: '2027-05-20'

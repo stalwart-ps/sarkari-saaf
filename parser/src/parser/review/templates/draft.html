@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Review {{ draft_id }} · Sarkari Saaf</title>
+  <link rel="stylesheet" href="/assets/review.css">
+</head>
+<body data-draft-id="{{ draft_id }}" data-needs-review="{{ counts.needs_review }}" data-is-patch="{{ 'true' if patch else 'false' }}">
+  <header class="site-head"><a href="/">Sarkari Saaf <span>Local parser review</span></a><p>Private to this computer · Nothing publishes without your action</p></header>
+  <main class="wrap">
+    <nav class="crumb"><a href="/">← Draft queue</a><span>{{ report.document_type or 'notice' }}</span><code>{{ draft_id }}</code></nav>
+    <div class="page-title"><div><p class="eyebrow">{{ 'PATCH REVIEW' if patch else 'FIELD REVIEW' }}</p><h1>{{ report.verification.classification.fields.recruitment_name.value or draft_id }}</h1></div>
+      <div class="counts large"><span class="verified">{{ counts.verified }} verified</span><span class="review">{{ counts.needs_review }} needs review</span><span>{{ counts.missing }} missing</span></div>
+    </div>
+    <p class="notice">Every accepted value stays tied to its PDF page and quote. Review the source evidence before accepting.</p>
+
+    <div class="review-layout">
+      <section class="evidence-pane" aria-label="PDF evidence">
+        <div class="pane-head"><h2>Source page</h2><label>Page <input id="page-number" type="number" min="1" max="{{ page_count }}" value="{{ first_page }}"></label></div>
+        <div class="pdf-frame"><img id="pdf-preview" src="/api/drafts/{{ draft_id }}/pages/{{ first_page }}.png?quote={{ first_quote|urlencode }}" alt="PDF page {{ first_page }} with cited text highlighted"></div>
+        <p class="hint">Select an evidence field to jump to its page and highlight its quote.</p>
+        <details><summary>Document details</summary><pre>{{ report.model_metadata|tojson(indent=2) }}</pre></details>
+      </section>
+
+      <section class="fields-pane" aria-label="Extracted fields">
+        {% if patch %}
+          <h2>Proposed changes for {{ patch.target_id }}</h2>
+          <p>Accept changes one at a time. Publishing remains disabled until each proposed change is accepted.</p>
+          {% for name, change in patch.changes.items() %}
+            <article class="field-row patch-row" data-patch-field="{{ name }}">
+              <div class="field-head"><span class="field-name">{{ name }}</span><span class="status {{ 'verified' if change.accepted else 'review' }}">{{ 'accepted' if change.accepted else 'pending' }}</span></div>
+              <pre class="diff-value">Old: {{ change.old|tojson }}
+New: {{ change.suggested|tojson }}</pre>
+              <div class="actions"><button data-patch-action="accept">Accept</button><button class="secondary" data-patch-action="edit">Edit & accept</button><button class="quiet" data-patch-action="clear">Keep old value</button></div>
+            </article>
+          {% endfor %}
+          <h2>Source evidence</h2>
+          <p>Use these cited fields to inspect the notice before accepting each patch change.</p>
+          {% for item in fields %}
+            {% if loop.changed(item.group) %}<h3>{{ item.group|replace('_', ' ')|title }}</h3>{% endif %}
+            <article class="field-row" data-field-row data-group="{{ item.group }}" data-field="{{ item.name }}" data-page="{{ item.evidence.page if item.evidence else '' }}" data-quote="{{ item.evidence.quote if item.evidence else '' }}">
+              <div class="field-head"><button type="button" class="field-name evidence-jump" data-evidence-jump>{{ item.group }} · {{ item.name }}</button><span class="status {{ item.status }}">{{ item.status|replace('_', ' ') }}</span></div>
+              <input class="field-value" aria-label="Value for {{ item.name }}" value="{{ item.value|tojson if item.value is not none else '' }}">
+              {% if item.evidence %}<blockquote>{{ item.evidence.quote }} <small>p. {{ item.evidence.page }} · quote score {{ item.quote_score }}</small></blockquote>{% endif %}
+              {% if item.status == 'needs_review' %}<div class="actions"><button class="quiet" data-field-action="clear">Clear from patch</button></div>{% endif %}
+            </article>
+          {% endfor %}
+          <h2>Source evidence</h2>
+          <p>Use these cited fields to inspect the notice before accepting each patch change.</p>
+          {% for item in fields %}
+            <article class="field-row" data-field-row data-group="{{ item.group }}" data-field="{{ item.name }}" data-page="{{ item.evidence.page if item.evidence else '' }}" data-quote="{{ item.evidence.quote if item.evidence else '' }}">
+              <div class="field-head"><button type="button" class="field-name evidence-jump" data-evidence-jump>{{ item.group }} · {{ item.name }}</button><span class="status {{ item.status }}">{{ item.status|replace('_', ' ') }}</span></div>
+              <input class="field-value" aria-label="Value for {{ item.name }}" value="{{ item.value|tojson if item.value is not none else '' }}">
+              {% if item.evidence %}<blockquote>{{ item.evidence.quote }} <small>p. {{ item.evidence.page }} · quote score {{ item.quote_score }}</small></blockquote>{% endif %}
+              <div class="actions"><button data-field-action="accept">Accept</button><button class="secondary" data-field-action="edit">Save edit</button><button class="quiet" data-field-action="clear">Clear</button></div>
+            </article>
+          {% endfor %}
+        {% else %}
+          {% for item in fields %}
+            {% if loop.changed(item.group) %}<h2>{{ item.group|replace('_', ' ')|title }}</h2>{% endif %}
+            <article class="field-row" data-field-row data-group="{{ item.group }}" data-field="{{ item.name }}" data-page="{{ item.evidence.page if item.evidence else '' }}" data-quote="{{ item.evidence.quote if item.evidence else '' }}">
+              <div class="field-head"><span class="field-name">{{ item.group }} · {{ item.name }}</span><span class="status {{ item.status }}">{{ item.status|replace('_', ' ') }}</span></div>
+              <input class="field-value" aria-label="Value for {{ item.name }}" value="{{ item.value|tojson if item.value is not none else '' }}">
+              {% if item.evidence %}<blockquote>{{ item.evidence.quote }} <small>p. {{ item.evidence.page }} · quote score {{ item.quote_score }}</small></blockquote>{% endif %}
+              {% if item.reasons %}<p class="reason">{{ item.reasons|join('; ') }}</p>{% endif %}
+              <div class="actions"><button data-field-action="accept">Accept</button><button class="secondary" data-field-action="edit">Save edit</button><button class="quiet" data-field-action="clear">Clear</button></div>
+            </article>
+          {% endfor %}
+          <section class="job-editor">
+            <div class="pane-head"><div><p class="eyebrow">FULL JOB DATA</p><h2>Fill missing required fields</h2></div><button id="save-job" class="secondary">Save job data</button></div>
+            <p>Use valid JSON. These edits are saved to the local draft and included in website schema validation.</p>
+            {% if report.draft_fields.id.status == 'needs_review' %}<p class="reason">Replace the temporary draft id with a final lowercase kebab-case id before publishing.</p>{% endif %}
+            <textarea id="job-json" spellcheck="false" aria-label="Editable job JSON">{{ job_json }}</textarea>
+          </section>
+        {% endif %}
+      </section>
+    </div>
+
+    <section class="publish-bar">
+      <div><strong>{{ 'Publish accepted patch' if patch else 'Publish reviewed job' }}</strong><p>Runs the website schema validator and checks every official URL before writing.</p></div>
+      <button id="publish" {% if report.published or counts.needs_review or patch_pending %}disabled{% endif %}>{{ 'Published' if report.published else ('Apply patch' if patch else 'Publish') }}</button>
+    </section>
+    <output id="notice" role="status" aria-live="polite"></output>
+    <p class="disclaimer">Unofficial guide. Not affiliated with any government body. Always confirm information on the official website.</p>
+  </main>
+  <script src="/assets/review.js" defer></script>
+</body>
+</html>

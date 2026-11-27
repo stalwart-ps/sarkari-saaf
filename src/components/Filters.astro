@@ -74,6 +74,15 @@ const initialSummary = b.showingCount
       </label>
 
       <label class="field">
+        <span class="field-label">{b.sortQualification}</span>
+        <select class="select" name="sort" data-filter-sort="qualification">
+          <option value="">{b.sortDefault}</option>
+          <option value="qualification-asc">{b.sortQualificationAsc}</option>
+          <option value="qualification-desc">{b.sortQualificationDesc}</option>
+        </select>
+      </label>
+
+      <label class="field">
         <span class="field-label">{b.filterState}</span>
         <select class="select" name="state" data-filter-select="state">
           <option value="">{b.filterAll}</option>
@@ -94,15 +103,21 @@ const initialSummary = b.showingCount
 
 <script>
   const FILTER_KEYS = ['status', 'department', 'qualification', 'state'] as const;
+  const QUALIFICATION_RANK: Record<string, number> = {
+    '8th': 1, '10th': 2, '12th': 3, iti: 4, diploma: 5,
+    graduate: 6, postgraduate: 7, doctorate: 8,
+  };
 
   document.querySelectorAll<HTMLElement>('[data-job-filters]').forEach((bar) => {
     const scope = bar.closest('[data-filter-scope]') ?? document;
     const form = bar.querySelector<HTMLFormElement>('[data-filter-form]');
     const countEl = bar.querySelector<HTMLElement>('[data-filter-count]');
     const resetBtn = bar.querySelector<HTMLButtonElement>('[data-filter-reset]');
+    const sortSelect = bar.querySelector<HTMLSelectElement>('[data-filter-sort="qualification"]');
     const emptyBox = scope.querySelector<HTMLElement>('[data-filter-empty]');
     const emptyResetBtn = scope.querySelector<HTMLButtonElement>('[data-filter-empty-reset]');
     const cards = Array.from(scope.querySelectorAll<HTMLElement>('[data-job-card]'));
+    const originalOrder = new Map(cards.map((card, index) => [card, index]));
     const groups = Array.from(scope.querySelectorAll<HTMLElement>('[data-filter-group]'));
     const summaryTemplate = bar.dataset.summaryTemplate ?? 'Showing {visible} of {total} postings';
 
@@ -121,6 +136,7 @@ const initialSummary = b.showingCount
         values[key] = val;
         if (val) hasActiveFilter = true;
       }
+      if (sortSelect?.value) hasActiveFilter = true;
 
       let visibleCount = 0;
 
@@ -164,6 +180,18 @@ const initialSummary = b.showingCount
 
       for (const group of groups) {
         const groupCards = Array.from(group.querySelectorAll<HTMLElement>('[data-job-card]'));
+        const sortMode = sortSelect?.value ?? '';
+        if (sortMode.startsWith('qualification-')) {
+          const direction = sortMode.endsWith('desc') ? -1 : 1;
+          groupCards.sort((a, b) => {
+            const rank = (card: HTMLElement) => Math.min(...(card.dataset.qualifications ?? '')
+              .split('|').filter(Boolean).map((q) => QUALIFICATION_RANK[q] ?? 99));
+            return (rank(a) - rank(b)) * direction;
+          }).forEach((card) => group.querySelector('.jobs-grid')?.append(card));
+        } else {
+          groupCards.sort((a, b) => (originalOrder.get(a) ?? 0) - (originalOrder.get(b) ?? 0))
+            .forEach((card) => group.querySelector('.jobs-grid')?.append(card));
+        }
         const anyVisible = groupCards.some((c) => !c.hidden);
         group.hidden = !anyVisible;
       }
@@ -191,12 +219,16 @@ const initialSummary = b.showingCount
             url.searchParams.delete(key);
           }
         }
+        if (sortSelect?.value) url.searchParams.set('sort', sortSelect.value);
+        else url.searchParams.delete('sort');
         window.history.replaceState({}, '', url.toString());
       }
     };
 
     const readFromUrl = () => {
       const params = new URLSearchParams(window.location.search);
+      const sort = params.get('sort') ?? '';
+      if (sortSelect && ['qualification-asc', 'qualification-desc'].includes(sort)) sortSelect.value = sort;
       for (const key of FILTER_KEYS) {
         const sel = getSelect(key);
         const paramVal = params.get(key)?.trim().toLowerCase() ?? '';
@@ -212,6 +244,7 @@ const initialSummary = b.showingCount
         const sel = getSelect(key);
         if (sel) sel.value = '';
       }
+      if (sortSelect) sortSelect.value = '';
       applyFilters(true);
     };
 

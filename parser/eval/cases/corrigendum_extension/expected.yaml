@@ -1,0 +1,10 @@
+classification:
+  document_type: corrigendum
+  organization: Example Public Service Board
+  recruitment_name: Junior Records Assistant
+  cycle: '2027'
+  advertisement_number: EX-27/04
+groups:
+  dates:
+    application_start: '2027-03-15'
+    application_end: '2027-04-05'
