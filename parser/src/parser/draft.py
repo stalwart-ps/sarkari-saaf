@@ -252,6 +252,15 @@ def _make_yaml(job: dict, verification: dict, analysis: dict) -> str:
 def _markdown_report(report: dict) -> str:
     lines = [f"# Extraction report: {report['job_id']}", "", f"Match: {report['match']['kind']} ({report['match']['score']})", "",
              "| Group | Field | Status | Value | Evidence |", "|---|---|---|---|---|"]
+    source = report.get("ingest_metadata") or {}
+    if source:
+        lines[2:2] = [
+            f"Source PDF: {source.get('original_filename') or 'unknown filename'}",
+            f"PDF URL: {source.get('source_url') or 'local file'}",
+            f"Listing page: {source.get('listing') or 'not recorded'}",
+            f"Source: {source.get('source_name') or 'not recorded'}",
+            "",
+        ]
     for group, payload in report["verification"].get("groups", {}).items():
         for field, item in payload.get("fields", {}).items():
             evidence = item.get("evidence") or {}
@@ -309,6 +318,7 @@ def write_draft(analysis: dict, extraction: dict, verification: dict,
     model_metadata = {group: payload.get("metadata", {}) for group, payload in extraction.get("groups", {}).items()}
     report = {"job_id": output_id, "document_type": document_type, "match": match,
               "verification": verification, "model_metadata": model_metadata,
+              "ingest_metadata": ingest_meta or {},
               "source_pdf_sha256": analysis["pdf_sha256"], "draft_fields": _draft_field_status(job, verification)}
     if match.get("related_cycle_id"):
         report["existing_cycle_update_suggestion"] = {

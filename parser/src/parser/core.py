@@ -179,14 +179,38 @@ def ingest(source: str) -> Path:
             raise ValueError("ingest expects a local PDF file or an allowlisted official PDF URL")
         content = path.read_bytes()
         original_name = path.name
+        sidecar = path.with_suffix(".meta.json")
+        if sidecar.is_file():
+            try:
+                inherited_metadata = json.loads(sidecar.read_text(encoding="utf-8"))
+                source_url = inherited_metadata.get("source_url")
+                original_name = inherited_metadata.get("original_filename") or original_name
+            except (json.JSONDecodeError, OSError):
+                inherited_metadata = {}
+        else:
+            inherited_metadata = {}
+    if source.lower().startswith(("http://", "https://")):
+        inherited_metadata = {}
     digest = hashlib.sha256(content).hexdigest()
     destination = DATA_DIR / "pdfs" / f"{digest}.pdf"
     destination.parent.mkdir(parents=True, exist_ok=True)
     if not destination.exists():
         destination.write_bytes(content)
-        destination.with_suffix(".meta.json").write_text(json.dumps({
-            "sha256": digest, "source_url": source_url, "original_filename": original_name,
-        }, indent=2), encoding="utf-8")
+    metadata_path = destination.with_suffix(".meta.json")
+    existing_metadata: dict = {}
+    if metadata_path.is_file():
+        try:
+            existing_metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
+        except (json.JSONDecodeError, OSError):
+            existing_metadata = {}
+    metadata = {
+        **existing_metadata,
+        **inherited_metadata,
+        "sha256": digest,
+        "source_url": source_url or existing_metadata.get("source_url"),
+        "original_filename": original_name,
+    }
+    metadata_path.write_text(json.dumps(metadata, ensure_ascii=False, indent=2), encoding="utf-8")
     return destination
 
 

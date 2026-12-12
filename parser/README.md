@@ -76,7 +76,11 @@ receive an Asia/Kolkata `lastVerified` date only after a successful check. Actio
 `parser/data/audit.jsonl`.
 
 The shared official-domain list is `../shared/allowed-domains.json`; `example.gov.in` remains sample
-only. `sources.yaml` intentionally contains no made-up official URLs.
+only. `sources.yaml` includes the official HPRCA latest notices, HPPSC home/notifications, the HP
+Government vacancies page, and the HP Health and Family Welfare notices page. Each fetched PDF keeps
+its source URL, original filename, listing page, and source label through ingestion into the draft
+metadata. The watcher recognizes direct `.pdf` links and the official HPRCA/HPPSC PDF-viewer
+endpoints, then confirms the response body is a PDF before storing it.
 
 OCR is an optional local executable stage. OCRmyPDF is included for the full pipeline, while the
 first foundation command uses Tesseract directly on page renders so it can retain per-page results.
@@ -99,7 +103,7 @@ Ollama and the selected models are installed.
 
 ### Local listing watcher
 
-Add only verified HTTPS official listing pages to `parser/sources.yaml`, after checking each host
+Add further verified HTTPS official listing pages to `parser/sources.yaml`, after checking each host
 against `../shared/allowed-domains.json`. The watcher fetches sources serially, follows redirects
 only while the final host remains allowlisted, checks PDF responses, and stores unseen files in
 `parser/inbox/` with source metadata. It does not publish to the website.

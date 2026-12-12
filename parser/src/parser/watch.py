@@ -41,7 +41,11 @@ def _pdf_links(body: bytes, base: str) -> list[str]:
     links = []
     for href, label in parser.hrefs:
         absolute = urljoin(base, href)
-        if urlparse(absolute).path.casefold().endswith(".pdf") and allowed_url(absolute):
+        path = urlparse(absolute).path.casefold()
+        pdf_endpoint = path.endswith(".pdf") or any(
+            handler in path for handler in ("viewpdf.aspx", "cmsfileview", "viewftpfile")
+        )
+        if pdf_endpoint and allowed_url(absolute):
             links.append(absolute)
     return sorted(set(links))
 
@@ -90,11 +94,13 @@ def watch(*, run_new: bool = False, delay: float = 2.0) -> list[Path]:
                         digest = hashlib.sha256(content).hexdigest()
                         if digest in known:
                             continue
+                        original_filename = Path(urlparse(final_url).path).name or f"{digest}.pdf"
                         target = inbox / f"{digest}.pdf"
                         target.write_bytes(content)
                         target.with_suffix(".meta.json").write_text(json.dumps({
                             "sha256": digest, "source_url": final_url, "listing": url,
                             "source_name": source.get("name", ""),
+                            "original_filename": original_filename,
                         }, ensure_ascii=False, indent=2), encoding="utf-8")
                         known.add(digest)
                         downloaded.append(target)

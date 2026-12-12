@@ -1,7 +1,11 @@
-# Add only a manually verified HTTPS official listing page; the watcher also checks redirects
-# and every discovered PDF against ../shared/allowed-domains.json.
-# Example structure (replace values only after verification; no source is configured):
-# sources:
-#   - name: Verified department notice index
-#     url: https://<verified-host-from-allowlist>/<listing-path>
-sources: []
+# Official Himachal Pradesh recruitment and vacancy listings. The watcher checks
+# every source, redirect, and discovered PDF against shared/allowed-domains.json.
+sources:
+  - name: Himachal Pradesh Rajya Chayan Aayog (HPRCA) — latest notices
+    url: https://hprca.hp.gov.in/homepage?id=2
+  - name: Himachal Pradesh Public Service Commission (HPPSC)
+    url: https://hppsc.hp.gov.in/Home
+  - name: Government of Himachal Pradesh — vacancies
+    url: https://himachal.gov.in/Employment
+  - name: Himachal Pradesh Health and Family Welfare — notices
+    url: https://himachal.gov.in/health
