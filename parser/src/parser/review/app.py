@@ -229,9 +229,14 @@ def evidence_page(draft_id: str, page_number: int, quote: str = "") -> Response:
 
 @app.get("/assets/{filename}")
 def asset(filename: str) -> FileResponse:
-    if filename not in {"review.css", "review.js"}:
+    media_types = {
+        "review.css": "text/css; charset=utf-8",
+        "review.js": "application/javascript; charset=utf-8",
+    }
+    media_type = media_types.get(filename)
+    if not media_type:
         raise HTTPException(status_code=404, detail="Asset not found")
-    return FileResponse(REVIEW_DIR / "static" / filename)
+    return FileResponse(REVIEW_DIR / "static" / filename, media_type=media_type)
 
 
 @app.post("/api/drafts/{draft_id}/field")
@@ -357,7 +362,7 @@ def _run_link_check(path: Path) -> dict:
     command = ["cmd.exe", "/d", "/c", "npm", "run", "check-links"] if os.name == "nt" else [npm, "run", "check-links"]
     try:
         result = subprocess.run(command, cwd=ROOT, env=environment, capture_output=True, text=True,
-                                timeout=180, check=False)
+                                encoding="utf-8", errors="replace", timeout=180, check=False)
         if result.returncode:
             return {"status": "failed", "returncode": result.returncode,
                     "stdout": result.stdout, "stderr": result.stderr}

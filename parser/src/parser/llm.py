@@ -31,11 +31,15 @@ def generate_json(
     """Schema constrained local generation with a content-addressed result cache and one repair retry."""
     config = read_config()
     model_name = model_override or (config["vision_model"] if images else config["text_model"])
+    think = config.get("think")
+    options: dict = {"temperature": config["temperature"], "num_ctx": config["num_ctx"]}
+    if config.get("num_predict") is not None:
+        options["num_predict"] = config["num_predict"]
     image_hashes = [hashlib.sha256(path.read_bytes()).hexdigest() for path in images or []]
     cache_key = hashlib.sha256(json.dumps({
         "version": LLM_STAGE_VERSION, "pdf": pdf_hash, "stage": stage,
         "model": model_name, "prompt": prompt, "images": image_hashes,
-        "temperature": config["temperature"], "num_ctx": config["num_ctx"],
+        "think": think, "options": options,
     }, sort_keys=True).encode()).hexdigest()
     cache_path = DATA_DIR / "work" / pdf_hash / "llm" / f"{stage}-{cache_key}.json"
     cache_path.parent.mkdir(parents=True, exist_ok=True)
@@ -47,8 +51,10 @@ def generate_json(
     content = f"{prompt}\n\nOutput schema (JSON):\n{json.dumps(schema, ensure_ascii=False)}"
     request: dict = {
         "model": model_name, "prompt": content, "format": schema, "stream": False, "keep_alive": "5m",
-        "options": {"temperature": config["temperature"], "num_ctx": config["num_ctx"]},
+        "options": options,
     }
+    if think is not None:
+        request["think"] = think
     if images:
         import base64
         request["images"] = [base64.b64encode(path.read_bytes()).decode("ascii") for path in images]
@@ -60,12 +66,21 @@ def generate_json(
             request["prompt"] = content + f"\n\nYour previous response failed schema validation: {last_error}. Return corrected JSON only."
         try:
             response = httpx.post(endpoint, json=request, timeout=config["request_timeout_s"])
+            if response.status_code == 400 and "think" in request:
+                request.pop("think", None)
+                response = httpx.post(endpoint, json=request, timeout=config["request_timeout_s"])
             response.raise_for_status()
             body = response.json()
+            if body.get("done_reason") == "length":
+                raise ValueError(
+                    f"Ollama response truncated at num_predict during stage '{stage}' "
+                    f"(eval_count={body.get('eval_count')})"
+                )
             parsed = json.loads(body.get("response", ""))
             result = model.model_validate(parsed)
             metadata = {
                 "model": model_name, "temperature": config["temperature"], "num_ctx": config["num_ctx"],
+                "num_predict": options.get("num_predict"), "think": request.get("think"),
                 "attempts": attempt + 1, "used_vision": bool(images),
                 "elapsed_seconds": round(time.monotonic() - started, 3),
                 "prompt_eval_count": body.get("prompt_eval_count"),

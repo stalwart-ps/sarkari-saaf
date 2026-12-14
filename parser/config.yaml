@@ -1,7 +1,9 @@
 ollama_host: http://localhost:11434
 text_model: qwen3.5:4b
 vision_model: qwen3.5:4b
-num_ctx: 8192
+think: false
+num_predict: 4096
+num_ctx: 16384
 temperature: 0
 request_timeout_s: 300
 max_pages_per_call: 3

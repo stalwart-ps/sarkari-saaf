@@ -8,9 +8,32 @@ from rapidfuzz.fuzz import partial_ratio
 from parser.dates import parse_date, parse_date_range
 
 
+_QUOTE_DASH_SPACE_MAP = str.maketrans({
+    "\u201c": '"',
+    "\u201d": '"',
+    "\u201e": '"',
+    "\u201f": '"',
+    "\u2018": "'",
+    "\u2019": "'",
+    "\u201a": "'",
+    "\u201b": "'",
+    "\u2013": "-",
+    "\u2014": "-",
+    "\u2212": "-",
+    "\u00a0": " ",
+    "\u2007": " ",
+    "\u202f": " ",
+})
+
+
+def _normalize_text(value: str) -> str:
+    normalized = value.translate(_QUOTE_DASH_SPACE_MAP)
+    normalized = unicodedata.normalize("NFKC", normalized).casefold()
+    return re.sub(r"\s+", " ", normalized).strip()
+
+
 def _normalize(value: str) -> str:
-    normalized = unicodedata.normalize("NFKC", value).casefold()
-    normalized = re.sub(r"\s+", " ", normalized)
+    normalized = _normalize_text(value)
     return normalized.translate(str.maketrans({"0": "o", "1": "l", "|": "l", "m": "m"}))
 
 
@@ -59,8 +82,8 @@ def verify_extractions(analysis: dict, extraction: dict, classification: dict | 
                             if not digits or digits not in quote_digits:
                                 state, value = "needs_review", None
                                 reasons.append("numeric digits not present in evidence quote")
-                        if "date" in name.casefold() and raw:
-                            if raw.casefold() not in evidence.get("quote", "").casefold():
+                        if (group == "dates" or "date" in name.casefold()) and raw:
+                            if _normalize_text(raw) not in _normalize_text(evidence.get("quote", "")):
                                 state, value = "needs_review", None
                                 reasons.append("raw date text not present in evidence quote")
                             elif state == "verified":

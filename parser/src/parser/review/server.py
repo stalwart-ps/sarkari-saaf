@@ -46,12 +46,14 @@ async def _serve_client(reader: asyncio.StreamReader, writer: asyncio.StreamWrit
             "server": writer.get_extra_info("sockname"), "extensions": {},
         }
         received = False
+        response_done = asyncio.Event()
 
         async def receive() -> dict:
             nonlocal received
             if not received:
                 received = True
                 return {"type": "http.request", "body": request_body, "more_body": False}
+            await response_done.wait()
             return {"type": "http.disconnect"}
 
         async def send(message: dict) -> None:
@@ -62,8 +64,13 @@ async def _serve_client(reader: asyncio.StreamReader, writer: asyncio.StreamWrit
                 response_headers = list(message.get("headers", []))
             elif message["type"] == "http.response.body":
                 response_body.extend(message.get("body", b""))
+                if not message.get("more_body", False):
+                    response_done.set()
 
-        await app(scope, receive, send)
+        try:
+            await app(scope, receive, send)
+        finally:
+            response_done.set()
         if not response_started:
             raise RuntimeError("ASGI app did not start an HTTP response")
         reason = HTTPStatus(response_status).phrase

@@ -39,7 +39,7 @@ New: {{ change.suggested|tojson }}</pre>
           <p>Use these cited fields to inspect the notice before accepting each patch change.</p>
           {% for item in fields %}
             {% if loop.changed(item.group) %}<h3>{{ item.group|replace('_', ' ')|title }}</h3>{% endif %}
-            <article class="field-row" data-field-row data-group="{{ item.group }}" data-field="{{ item.name }}" data-page="{{ item.evidence.page if item.evidence else '' }}" data-quote="{{ item.evidence.quote if item.evidence else '' }}">
+            <article class="field-row" data-field-row data-status="{{ item.status }}" data-group="{{ item.group }}" data-field="{{ item.name }}" data-page="{{ item.evidence.page if item.evidence else '' }}" data-quote="{{ item.evidence.quote if item.evidence else '' }}">
               <div class="field-head"><button type="button" class="field-name evidence-jump" data-evidence-jump>{{ item.group }} · {{ item.name }}</button><span class="status {{ item.status }}">{{ item.status|replace('_', ' ') }}</span></div>
               <input class="field-value" aria-label="Value for {{ item.name }}" value="{{ item.value|tojson if item.value is not none else '' }}">
               {% if item.evidence %}<blockquote>{{ item.evidence.quote }} <small>p. {{ item.evidence.page }} · quote score {{ item.quote_score }}</small></blockquote>{% endif %}
@@ -49,7 +49,7 @@ New: {{ change.suggested|tojson }}</pre>
           <h2>Source evidence</h2>
           <p>Use these cited fields to inspect the notice before accepting each patch change.</p>
           {% for item in fields %}
-            <article class="field-row" data-field-row data-group="{{ item.group }}" data-field="{{ item.name }}" data-page="{{ item.evidence.page if item.evidence else '' }}" data-quote="{{ item.evidence.quote if item.evidence else '' }}">
+            <article class="field-row" data-field-row data-status="{{ item.status }}" data-group="{{ item.group }}" data-field="{{ item.name }}" data-page="{{ item.evidence.page if item.evidence else '' }}" data-quote="{{ item.evidence.quote if item.evidence else '' }}">
               <div class="field-head"><button type="button" class="field-name evidence-jump" data-evidence-jump>{{ item.group }} · {{ item.name }}</button><span class="status {{ item.status }}">{{ item.status|replace('_', ' ') }}</span></div>
               <input class="field-value" aria-label="Value for {{ item.name }}" value="{{ item.value|tojson if item.value is not none else '' }}">
               {% if item.evidence %}<blockquote>{{ item.evidence.quote }} <small>p. {{ item.evidence.page }} · quote score {{ item.quote_score }}</small></blockquote>{% endif %}
@@ -59,7 +59,7 @@ New: {{ change.suggested|tojson }}</pre>
         {% else %}
           {% for item in fields %}
             {% if loop.changed(item.group) %}<h2>{{ item.group|replace('_', ' ')|title }}</h2>{% endif %}
-            <article class="field-row" data-field-row data-group="{{ item.group }}" data-field="{{ item.name }}" data-page="{{ item.evidence.page if item.evidence else '' }}" data-quote="{{ item.evidence.quote if item.evidence else '' }}">
+            <article class="field-row" data-field-row data-status="{{ item.status }}" data-group="{{ item.group }}" data-field="{{ item.name }}" data-page="{{ item.evidence.page if item.evidence else '' }}" data-quote="{{ item.evidence.quote if item.evidence else '' }}">
               <div class="field-head"><span class="field-name">{{ item.group }} · {{ item.name }}</span><span class="status {{ item.status }}">{{ item.status|replace('_', ' ') }}</span></div>
               <input class="field-value" aria-label="Value for {{ item.name }}" value="{{ item.value|tojson if item.value is not none else '' }}">
               {% if item.evidence %}<blockquote>{{ item.evidence.quote }} <small>p. {{ item.evidence.page }} · quote score {{ item.quote_score }}</small></blockquote>{% endif %}

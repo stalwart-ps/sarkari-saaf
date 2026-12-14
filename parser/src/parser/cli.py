@@ -212,7 +212,7 @@ def doctor() -> None:
     tesseract = shutil.which("tesseract")
     if tesseract:
         try:
-            langs = subprocess.run([tesseract, "--list-langs"], capture_output=True, text=True, timeout=10)
+            langs = subprocess.run([tesseract, "--list-langs"], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=10)
             installed_langs = set(langs.stdout.splitlines()[1:])
             missing_langs = {"eng", "hin"} - installed_langs
             tess_info = "OK (eng + hin)" if not missing_langs else f"MISSING language data: {', '.join(sorted(missing_langs))}"
@@ -225,7 +225,7 @@ def doctor() -> None:
     if npm:
         try:
             validation = subprocess.run([npm, "run", "validate"], cwd=PARSER_DIR.parent,
-                                        capture_output=True, text=True, timeout=120)
+                                        capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=120)
             checks.append(("Website validation", "OK" if validation.returncode == 0 else "FAILED — run npm run validate"))
         except (OSError, subprocess.TimeoutExpired):
             checks.append(("Website validation", "FAILED — run npm run validate manually"))
@@ -260,7 +260,7 @@ def doctor() -> None:
     if nvidia_smi:
         try:
             gpu = subprocess.run([nvidia_smi, "--query-gpu=name,memory.total", "--format=csv,noheader"],
-                                 capture_output=True, text=True, timeout=5, check=True).stdout.strip()
+                                 capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=5, check=True).stdout.strip()
             checks.append(("NVIDIA GPU", gpu or "detected; details unavailable"))
         except (OSError, subprocess.SubprocessError):
             checks.append(("NVIDIA GPU", "detected; VRAM query failed"))

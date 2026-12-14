@@ -4,6 +4,7 @@ import hashlib
 import json
 import re
 import shutil
+import ssl
 import subprocess
 from pathlib import Path
 from urllib.parse import urlparse
@@ -17,6 +18,14 @@ ROOT = Path(__file__).resolve().parents[3]
 PARSER_DIR = ROOT / "parser"
 DATA_DIR = PARSER_DIR / "data"
 STAGE_VERSION = "analyze-v1"
+
+
+def legacy_ssl_context() -> ssl.SSLContext:
+    """SSL context enabling legacy renegotiation while keeping certificate verification on."""
+    ctx = ssl.create_default_context()
+    if hasattr(ssl, "OP_LEGACY_SERVER_CONNECT"):
+        ctx.options |= ssl.OP_LEGACY_SERVER_CONNECT
+    return ctx
 
 
 def load_domains() -> dict[str, list[str]]:
@@ -149,6 +158,7 @@ def ocr_pdf(pdf_path: Path) -> dict:
         completed = subprocess.run(
             [executable, str(render), "stdout", "-l", "eng+hin"],
             check=True, capture_output=True, text=True,
+            encoding="utf-8", errors="replace",
         )
         ocr_text = completed.stdout
         (work / f"page-{record['page']:03}.ocr.txt").write_text(ocr_text, encoding="utf-8")
@@ -165,7 +175,8 @@ def ingest(source: str) -> Path:
     if source.lower().startswith(("http://", "https://")):
         if not allowed_url(source):
             raise ValueError("PDF source URL is outside the shared official-domain allowlist")
-        response = httpx.get(source, timeout=30, follow_redirects=True)
+        with httpx.Client(verify=legacy_ssl_context(), timeout=30, follow_redirects=True) as client:
+            response = client.get(source)
         response.raise_for_status()
         if not allowed_url(str(response.url)):
             raise ValueError(f"PDF download redirected outside the allowlist: {response.url}")
@@ -179,38 +190,14 @@ def ingest(source: str) -> Path:
             raise ValueError("ingest expects a local PDF file or an allowlisted official PDF URL")
         content = path.read_bytes()
         original_name = path.name
-        sidecar = path.with_suffix(".meta.json")
-        if sidecar.is_file():
-            try:
-                inherited_metadata = json.loads(sidecar.read_text(encoding="utf-8"))
-                source_url = inherited_metadata.get("source_url")
-                original_name = inherited_metadata.get("original_filename") or original_name
-            except (json.JSONDecodeError, OSError):
-                inherited_metadata = {}
-        else:
-            inherited_metadata = {}
-    if source.lower().startswith(("http://", "https://")):
-        inherited_metadata = {}
     digest = hashlib.sha256(content).hexdigest()
     destination = DATA_DIR / "pdfs" / f"{digest}.pdf"
     destination.parent.mkdir(parents=True, exist_ok=True)
     if not destination.exists():
         destination.write_bytes(content)
-    metadata_path = destination.with_suffix(".meta.json")
-    existing_metadata: dict = {}
-    if metadata_path.is_file():
-        try:
-            existing_metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
-        except (json.JSONDecodeError, OSError):
-            existing_metadata = {}
-    metadata = {
-        **existing_metadata,
-        **inherited_metadata,
-        "sha256": digest,
-        "source_url": source_url or existing_metadata.get("source_url"),
-        "original_filename": original_name,
-    }
-    metadata_path.write_text(json.dumps(metadata, ensure_ascii=False, indent=2), encoding="utf-8")
+        destination.with_suffix(".meta.json").write_text(json.dumps({
+            "sha256": digest, "source_url": source_url, "original_filename": original_name,
+        }, indent=2), encoding="utf-8")
     return destination
 
 
